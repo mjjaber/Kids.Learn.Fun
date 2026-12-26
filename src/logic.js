@@ -18,20 +18,22 @@ export function makeQuestion(age, road, level, r = Math.random) {
   const steps = (by, from, n = 3) => { const l = Array.from({ length: n }, (_, i) => from + by * i); return { text: l.join(', ') + ', ?', say: l.join(', ') + '. What comes next?', answer: from + by * n, help: { kind: 'step', list: l, by } }; };
   let q;
   if (age === 0) {
-    if (road === 0) { const n = int(r, 1, [4, 6, 8, 10][level]); q = { text: '', count: n, say: 'How many stars?', answer: n, help: { kind: 'count', a: n } }; }
-    else if (road === 1) q = add([4, 5, 7, 10][level]);
-    else if (r() < .5) q = steps(1, int(r, 1, [3, 5, 7, 12][level]));
-    else { const top = [6, 9, 12, 20][level], o = shuffle(Array.from({ length: top }, (_, i) => i + 1), r).slice(0, 3); return { text: 'Biggest?', say: 'Which number is the biggest?', answer: Math.max(...o), count: 0, options: o, help: { kind: 'compare', list: o } }; }
+    if (road === 0) { const n = int(r, 1, [5, 8, 10, 12][level]); q = { text: '', count: n, say: 'How many stars?', answer: n, help: { kind: 'count', a: n } }; }
+    else if (road === 1) q = add([5, 7, 10, 12][level]);
+    else if (r() < .5) q = steps(1, int(r, 1, [4, 7, 10, 16][level]));
+    else { const top = [9, 12, 20, 30][level], o = shuffle(Array.from({ length: top }, (_, i) => i + 1), r).slice(0, 3); return { text: 'Biggest?', say: 'Which number is the biggest?', answer: Math.max(...o), count: 0, options: o, help: { kind: 'compare', list: o } }; }
   } else if (age === 1) {
-    const top = [10, 13, 17, 20][level];
+    const top = [12, 16, 20, 20][level];
     if (road === 0) q = add(top);
     else if (road === 1) { const a = int(r, 3, top), b = int(r, 1, a - 1); q = { text: `${a} \u2212 ${b} = ?`, say: `${a} minus ${b}`, answer: a - b, help: { kind: 'sub', a, b } }; }
+    else if (level > 1 && r() < .35) { const a = int(r, 2, 8), b = int(r, 2, 6), c = int(r, 1, 6); q = { text: `${a} + ${b} + ${c} = ?`, say: 'Add them all!', answer: a + b + c, help: { kind: 'add', a, b, c } }; }
     else if (r() < .55) { const a = int(r, 1, top - 2), b = int(r, 1, top - a); q = { text: `${a} + ? = ${a + b}`, say: `${a} plus what makes ${a + b}?`, answer: b, help: { kind: 'missing', a, b } }; }
-    else { const by = pick(r, [[1, 2], [2, 10], [2, 5, 10], [3, 4, 5]][level]); q = steps(by, by * int(r, 1, 4)); }
+    else { const by = pick(r, [[2, 10], [2, 5, 10], [3, 4, 5], [3, 4, 6]][level]); q = steps(by, by * int(r, 1, 4)); }
   } else {
-    const t = [5, 7, 9, 12][level], a = int(r, 2, t), b = int(r, 2, Math.min(t + 1, 12));
+    const t = [6, 8, 10, 12][level], a = int(r, 2, t), b = int(r, 2, Math.min(t + 1, 12));
     if (road === 0) q = { text: `${a} \u00d7 ${b} = ?`, say: `${a} times ${b}`, answer: a * b, help: { kind: 'times', a, b } };
     else if (road === 1) q = { text: `${a * b} \u00f7 ${a} = ?`, say: `${a * b} shared by ${a}`, answer: b, help: { kind: 'times', a, b } };
+    else if (level && r() < .35) { const x = int(r, 2, 9), y = int(r, 2, 6), c = int(r, 1, 10); q = { text: `${x} \u00d7 ${y} + ${c} = ?`, say: 'Times first, then add!', answer: x * y + c, help: { kind: 'two', a: x, b: y, c } }; }
     else { const k = r(); if (k < .4) q = { text: `${a} \u00d7 ? = ${a * b}`, say: `${a} times what makes ${a * b}?`, answer: b, help: { kind: 'times', a, b } }; else if (k < .7) { const by = int(r, 3, t); q = steps(by, by * int(r, 1, 4)); } else { const x = int(r, 11, [30, 50, 70, 90][level]), y = int(r, 11, [20, 30, 50, 90][level]); q = { text: `${x} + ${y} = ?`, say: 'Add the numbers!', answer: x + y, help: { kind: 'tens', a: x, b: y } }; } }
   }
   // Wrong options are near misses, the way real mistakes look.
@@ -46,7 +48,8 @@ export const WORDS = [
   ['STAR', 'FISH', 'MOON', 'BOAT', 'CAKE', 'TREE'],
   ['ROCKET', 'PLANET', 'FLOWER', 'CASTLE', 'CROWN', 'HEART'],
 ];
-export const pickWords = (age, n = 4, r = Math.random) => shuffle(WORDS[age], r).slice(0, n);
+// Two words of the next size up keep it from getting too easy.
+export const pickWords = (age, n = 5, r = Math.random) => { const more = age < 2 ? 2 : 0; return [...shuffle(WORDS[age], r).slice(0, n - more), ...shuffle(WORDS[age + 1] ?? [], r).slice(0, more)]; };
 export function makeLetters(word, total, r = Math.random) {
   const out = word.split('');
   // Leave out letters that look or sound alike: they make a young reader guess.
@@ -64,10 +67,10 @@ export function makeFeed(age, round, r = Math.random) {
   while (parts.length < 6) parts.push(int(r, 1, big));
   return { target, items: shuffle(parts, r) };
 }
-// Eight hops counting in steps; each row has one right number.
-export function makeHops(age, level, r = Math.random) {
-  const by = pick(r, [[[1], [1], [1, 2], [2]], [[1, 2], [2, 10], [2, 5, 10], [3, 4, 5]], [[2, 3], [3, 4, 5], [4, 6, 10], [6, 7, 8, 9]]][age][Math.min(level, 3)]), start = by === 1 ? int(r, 1, [3, 10, 20][age]) : by;
-  const rows = Array.from({ length: 8 }, (_, i) => { const v = start + by * (i + 1), o = new Set([v]), near = by === 1 ? [-2, 1, 2, 3] : [1, -1, by, 2]; while (o.size < 3) { const q = v + pick(r, near); if (q > 0) o.add(q); } return shuffle([...o], r); });
+// Twelve hops counting in steps; each row has one right number.
+export function makeHops(age, level, r = Math.random, n = 12) {
+  const by = pick(r, [[[1], [1, 2], [2], [2, 10]], [[2, 10], [2, 5, 10], [3, 4, 5], [3, 4, 6]], [[3, 4, 5], [4, 6, 9], [6, 7, 8], [7, 8, 9]]][age][Math.min(level, 3)]), start = by === 1 ? int(r, 1, [3, 10, 20][age]) : by;
+  const rows = Array.from({ length: n }, (_, i) => { const v = start + by * (i + 1), o = new Set([v]), near = by === 1 ? [-2, 1, 2, 3] : [1, -1, by, 2]; while (o.size < 3) { const q = v + pick(r, near); if (q > 0) o.add(q); } return shuffle([...o], r); });
   return { by, start, rows };
 }
 // Three rounds of "starts with" (or "ends with" for the oldest).
@@ -109,7 +112,7 @@ export const TOYS = [
 export const pickToys = (age, n = 3, r = Math.random) => shuffle(TOYS[age], r).slice(0, n);
 
 /* ---------- shop ---------- */
-// A good game earns about 40 to 60 coins, so prices run from a few games to a long-term dream.
+// Prices run from a few games to a long-term dream.
 /* ---------- Glow Land: five harder games ---------- */
 const HOURS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], MINS = { 5: 'oh five', 10: 'ten', 20: 'twenty', 25: 'twenty-five', 35: 'thirty-five', 40: 'forty', 50: 'fifty', 55: 'fifty-five' };
 export const clockText = (h, m) => { const s = m === 0 ? `${HOURS[h]} o'clock` : m === 15 ? `quarter past ${HOURS[h]}` : m === 30 ? `half past ${HOURS[h]}` : m === 45 ? `quarter to ${HOURS[h % 12 + 1]}` : `${HOURS[h]} ${MINS[m]}`; return s[0].toUpperCase() + s.slice(1); };
@@ -152,15 +155,21 @@ export function makeFlip(age, pair, r = Math.random) {
   return { show: pair[side], answer: pair[1 - side], act: pair[2], side, options: shuffle([pair[1 - side], ...wrong], r) };
 }
 /** Singing Mushrooms: one tune that grows. */
-export const TUNES = [{ keys: 3, len: [1, 2, 2, 3, 3] }, { keys: 4, len: [2, 3, 3, 4, 5] }, { keys: 5, len: [3, 4, 4, 5, 6] }];
+export const TUNES = [{ keys: 3, len: [1, 2, 3, 3, 4] }, { keys: 4, len: [2, 3, 4, 5, 6] }, { keys: 5, len: [3, 4, 5, 6, 7] }];
 export function makeTune(age, r = Math.random) { const { keys, len } = TUNES[age], out = []; while (out.length < len.at(-1)) { const n = r() * keys | 0; if (n !== out.at(-1)) out.push(n); } return out; }
 
 const item = (kind, id, name, price, from) => ({ kind, id, name, price, from }); // from: a prize, not for sale
 export const ITEMS = [
-  item('hat', 'none', 'No hat', 0), item('hat', 'propeller', 'Whirly cap', 150), item('hat', 'flowers', 'Flower ring', 300), item('hat', 'wizard', 'Star wizard', 500), item('hat', 'phones', 'Headphones', 800), item('hat', 'crown', 'Royal crown', 1200), item('hat', 'space', 'Space helmet', 2000), item('hat', 'unicorn', 'Unicorn', 3500),
-  item('fur', 'mango', 'Mango', 0), item('fur', 'berry', 'Berry', 200), item('fur', 'ocean', 'Ocean', 400), item('fur', 'snow', 'Snow', 700), item('fur', 'rainbow', 'Rainbow', 1500), item('fur', 'galaxy', 'Galaxy', 3000), item('fur', 'gold', 'Pure gold', 5000), item('fur', 'glow', 'Glow', 0, 'chest'),
-  item('pet', 'nopet', 'No pet', 0), item('pet', 'teal', 'Teal', 600), item('pet', 'ruby', 'Ruby', 1200), item('pet', 'violet', 'Violet', 2200), item('pet', 'golden', 'Golden', 4000),
+  item('hat', 'none', 'No hat', 0), item('hat', 'propeller', 'Whirly cap', 300), item('hat', 'flowers', 'Flower ring', 600), item('hat', 'wizard', 'Star wizard', 1000), item('hat', 'phones', 'Headphones', 1600), item('hat', 'crown', 'Royal crown', 2400), item('hat', 'space', 'Space helmet', 4000), item('hat', 'unicorn', 'Unicorn', 7000),
+  item('fur', 'mango', 'Mango', 0), item('fur', 'berry', 'Berry', 400), item('fur', 'ocean', 'Ocean', 800), item('fur', 'snow', 'Snow', 1400), item('fur', 'rainbow', 'Rainbow', 3000), item('fur', 'galaxy', 'Galaxy', 6000), item('fur', 'gold', 'Pure gold', 10000), item('fur', 'glow', 'Glow', 0, 'chest'),
+  item('pet', 'nopet', 'No pet', 0), item('pet', 'teal', 'Teal', 1200), item('pet', 'ruby', 'Ruby', 2400), item('pet', 'violet', 'Violet', 4400), item('pet', 'golden', 'Golden', 8000),
 ];
+/** The surprise box after every win: mostly coins, now and then a jackpot or something to wear. */
+export function openBox(save, stars, r = Math.random) {
+  const k = r(), left = ITEMS.filter(i => i.price && i.price <= 2000 && !save.owned.includes(i.id));
+  if (k < .04 && left.length) { const it = pick(r, left); save.owned.push(it.id); return { kind: 'item', id: it.id, name: it.name }; }
+  const coins = k < .12 ? 100 : k < .35 ? int(r, 30, 45) : int(r, 8, 14) + stars * 3; save.coins += coins; return { kind: coins === 100 ? 'jackpot' : 'coins', coins };
+}
 export function buy(save, id) {
   const it = ITEMS.find(i => i.id === id);
   if (!it) return 'missing';

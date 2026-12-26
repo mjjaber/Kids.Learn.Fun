@@ -24,7 +24,7 @@ export class Build {
   }
   clear() { this.slotG.clear(); this.toy.clear(); this.loose.clear(); this.toy.position.set(0, 0, 0); this.toy.rotation.set(0, 0, 0); this.toy.scale.setScalar(1); this.held = null; this.dropGhost(); }
   next() {
-    this.clear(); this.i++; const t = this.def = this.toys[this.i], age = save.age; this.busy = false; this.idle = 0; this.placed = 0; this.shown = false;
+    this.clear(); this.i++; const t = this.def = this.toys[this.i], age = save.age; this.busy = false; this.idle = 0; this.placed = 0; this.shown = false; this.t0 = this.t;
     // Younger players see each hole in its own colour. The oldest see only the whole outline.
     this.slots = t.p.map(p => { const c = C(COL[p[5]]).lerp(C(0xffffff), .62), g = group(), sh = shapeOf(p), m = new THREE.MeshBasicMaterial({ color: age === 0 ? c : C(0xb9c7dd), fog: false }); g.add(new THREE.Mesh(new THREE.ShapeGeometry(sh), m));
       if (age < 2) { const pts = sh.getPoints().map(q => V3(q.x, q.y, .012)); g.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: age === 0 ? C(COL[p[5]]) : C(0x7f90b0) }))); }
@@ -43,18 +43,18 @@ export class Build {
     if (this.busy) return; const q = this.at(ray);
     if (type === 'down') { let best = null, bd = 1.15; for (const it of this.items) if (it.state === 'tray') { const d = q.distanceTo(it.g.position.clone().setZ(.8)); if (d < bd) { bd = d; best = it; } } if (best) { this.held = best; best.state = 'held'; this.idle = 0; this.dropGhost(); sfx('tap'); this.drag = q; } }
     if (!this.held) return; if (type !== 'up') { this.drag = q; return; }
-    const it = this.held, s = this.near(it); this.held = null; if (s) this.fit(it, s); else { it.state = 'tray'; const b = this.boardAt; if (abs(it.g.position.x - b.x) < 2.8 && abs(it.g.position.y - b.y) < 2.8) { this.fails++; it.wig = 1; sfx('step'); } }
+    const it = this.held, s = this.near(it); this.held = null; if (s) this.fit(it, s); else { it.state = 'tray'; const b = this.boardAt; if (abs(it.g.position.x - b.x) < 2.8 && abs(it.g.position.y - b.y) < 2.8) { this.fails++; app.miss(); it.wig = 1; sfx('step'); } }
   }
   near(it) { const b = this.boardAt; let best = null, bd = save.age === 2 ? .75 : 1; for (const s of this.slots) if (!s.full && s.key === it.key) { const d = Math.hypot(it.g.position.x - b.x - s.p[3] * b.k, it.g.position.y - b.y - s.p[4] * b.k); if (d < bd * b.k) { bd = d / b.k; best = s; } } return best; }
   async fit(it, s) {
-    const { app } = this; s.full = true; it.state = 'set'; sfx('snap', this.placed++); this.loose.remove(it.g); this.toy.add(it.g); const b = this.boardAt, a = it.g.position.clone().sub(V3(b.x, b.y, 0)).divideScalar(b.k); it.g.scale.setScalar(1.08); app.mango.bump(4); const last = this.placed === this.items.length; if (last) this.busy = true;
+    const { app } = this; s.full = true; it.state = 'set'; sfx('snap', this.placed++); this.loose.remove(it.g); this.toy.add(it.g); const b = this.boardAt, a = it.g.position.clone().sub(V3(b.x, b.y, 0)).divideScalar(b.k); it.g.scale.setScalar(1.08); app.mango.bump(-6); app.shake(.1); app.earn(1, null); const last = this.placed === this.items.length; if (last) this.busy = true;
     await tween(.2, t => { it.g.position.set(lerp(a.x, s.p[3], t), lerp(a.y, s.p[4], t), lerp(.8, .07, t)); it.g.scale.setScalar(lerp(1.08, 1, t)); }); app.fx.burst(V3(b.x + s.p[3] * b.k, b.y + s.p[4] * b.k, .6), 10, { color: COL[it.p[5]], v: 2.4, size: .3, life: .5, kind: 2, k: 1.4 }); if (last) this.finish();
   }
   // The finished toy gets eyes and jumps for joy.
   async finish() {
     const { app } = this, [ex, ey, gap] = this.def.eyes, st = save.stats.build; st[0]++; st[1]++; store(); this.slotG.visible = false; const r = gap * .8, white = std(0xffffff, { rough: .1 }), dark = std(0x1a0f1f, { rough: .06 }), eyes = group(...[-1, 1].map(s => group(mesh(G.sphere(r, 20), white, 0, 0, 0, { s: [1, 1.1, .45] }), mesh(G.sphere(r * .58, 16), dark, 0, 0, r * .3, { s: [1, 1.1, .5] }), mesh(G.sphere(r * .17, 8), glow(0xffffff, 1.3), -r * .18, r * .24, r * .58)))); eyes.children.forEach((e, i) => { e.position.x = (i ? 1 : -1) * gap; }); eyes.position.set(ex, ey, .44); this.toy.add(eyes);
-    await tween(.35, t => eyes.scale.setScalar(Math.max(.01, ease.back(t)))); sfx('win'); app.mango.play('yay', 1.4); const n = this.def.name; app.ui.say(`You built ${/^[aeiou]/.test(n) ? 'an' : 'a'} ${n}!`); app.earn(4 + save.age, V3(this.boardAt.x, this.boardAt.y, 1)); app.fx.confetti(V3(this.boardAt.x, this.boardAt.y + 1, 1.2), 70); app.ui.progress(this.i + 1, 3);
-    await tween(1.9, t => { const h = abs(sin(t * PI * 3)) * (1 - t * .5); this.toy.position.set(0, h * .5, .5 * smooth(0, .2, t) * (1 - smooth(.85, 1, t))); this.toy.rotation.set(0, sin(t * PI * 2) * .45, sin(t * PI * 6) * .07); this.toy.scale.set(1 - h * .05, 1 + h * .08, 1); }, ease.lin); await wait(.6);
+    await tween(.35, t => eyes.scale.setScalar(Math.max(.01, ease.back(t)))); sfx('win'); app.mango.play('yay', 1.4); const n = this.def.name; app.ui.say(`You built ${/^[aeiou]/.test(n) ? 'an' : 'a'} ${n}!`); app.hit(V3(this.boardAt.x, this.boardAt.y, 1), 4 + save.age, this.t - this.t0 < 5 + this.items.length * 2.2); app.fx.confetti(V3(this.boardAt.x, this.boardAt.y + 1, 1.2), 70); app.ui.progress(this.i + 1, 3);
+    await tween(1.25, t => { const h = abs(sin(t * PI * 3)) * (1 - t * .5); this.toy.position.set(0, h * .5, .5 * smooth(0, .2, t) * (1 - smooth(.85, 1, t))); this.toy.rotation.set(0, sin(t * PI * 2) * .45, sin(t * PI * 6) * .07); this.toy.scale.set(1 - h * .05, 1 + h * .08, 1); }, ease.lin); await wait(.15);
     this.slotG.visible = true; if (app.world !== this) return; if (this.i < 2) this.next(); else app.win('build', 3);
   }
   dropGhost() { if (this.ghost) { this.scene.remove(this.ghost.o); this.ghost = null; } }

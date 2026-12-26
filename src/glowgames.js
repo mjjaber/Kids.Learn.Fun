@@ -29,7 +29,7 @@ export class Clock extends Mini {
     const hand = (len, w, c) => { const g = group(mesh(G.shape(s => { s.moveTo(-w, -.35); s.lineTo(-w, len - .5); s.lineTo(-w * 2.6, len - .5); s.lineTo(0, len); s.lineTo(w * 2.6, len - .5); s.lineTo(w, len - .5); s.lineTo(w, -.35); s.closePath(); }, .1, .04).translate(0, len / 2 - .175, 0), std(c, { rough: .3, rim: .5, emissive: c, ei: .15 }))); F.add(g); return g; };
     this.big = hand(2.15, .085, BLUE); this.small = hand(1.32, .13, PINK); this.big.position.z = .24; this.small.position.z = .4; F.add(mesh(G.sphere(.2, 24), gold, 0, 0, .5)); this.bell = group(mesh(G.sphere(.5, 24), gold, 0, 0, 0, { s: [1, 1.1, 1] }), mesh(G.torus(.52, .1, 28), gold, 0, -.3, 0, { r: [PI / 2, 0, 0] })); this.bell.position.set(0, 6.6, -1); F.add(this.bell);
   }
-  enter() { this.start('clock', 5); this.h = 12; this.m = 0; this.last = 0; this.busy = true; this.app.ui.say('Turn the hands!'); wait(1.5).then(() => this.live && this.next()); }
+  enter() { this.start('clock', 5); this.h = 12; this.m = 0; this.last = 0; this.busy = true; this.app.ui.say('Turn the hands!'); wait(1.1).then(() => this.live && this.next()); }
   next() {
     const q = this.q = makeClock(save.age, this.n, this.last); this.last = q.h; if (this.h === q.h) this.h = q.h % 12 + 1; if (save.age && this.m === q.m) this.m = q.m ? 0 : 20; if (!save.age) this.m = 0; this.ok = { h: false, m: save.age === 0 }; this.tries = 0; this.grab = null; this.busy = false; this.idle = 0; this.mins.forEach(m => { m.visible = save.age > 0; });
     this.app.ui.question({ text: `<span style="color:#e0287a">${q.h}</span>:<span style="color:#0b84d8">${String(q.m).padStart(2, '0')}</span>`, count: 0 }); speak(q.say);
@@ -41,9 +41,9 @@ export class Clock extends Mini {
     if (type === 'down') { if (r > 3.4) return; const free = ['h', 'm'].filter(k => !this.ok[k]); if (!free.length) return; const d = { h: off(a, this.ah) + (r > 1.6 ? .5 : 0), m: off(a, this.am) + (r < 1.2 ? .3 : 0) }; this.grab = free.sort((x, y) => d[x] - d[y])[0]; this.moved = false; this.idle = 0; sfx('tap'); }
     if (!this.grab) return;
     if (type !== 'up') { if (this.grab === 'h') { const h = ((Math.round(a / TAU * 12 - this.m / 60) + 11) % 12 + 12) % 12 + 1; if (h !== this.h) { this.h = h; this.moved = true; sfx('tick'); } } else { const st = save.age === 1 ? 15 : 5, m = Math.round(a / TAU * 60 / st) * st % 60; if (m !== this.m) { this.m = m; this.moved = true; sfx('tick'); } } }
-    if (type === 'up') { const k = this.grab, good = this[k] === this.q[k]; this.grab = null; if (good) this.set(k); else if (this.moved) { this.slips++; this.tries++; sfx('bad'); this.app.mango.play('no', .8); speak(this.q.say); } }
+    if (type === 'up') { const k = this.grab, good = this[k] === this.q[k]; this.grab = null; if (good) this.set(k); else if (this.moved) { this.slips++; this.app.miss(); this.tries++; sfx('bad'); this.app.mango.play('no', .8); speak(this.q.say); } }
   }
-  async set(k) { this.ok[k] = true; this.tries = 0; sfx('snap', 4); const h = k === 'h' ? this.small : this.big, c = this.face.position.clone(); tween(.4, t => h.scale.setScalar(1 + sin(t * PI) * .15)); this.app.fx.burst(c.add(V3(sin(k === 'h' ? this.ah : this.am) * 1.5, cos(k === 'h' ? this.ah : this.am) * 1.5, .6)), 16, { color: k === 'h' ? PINK : BLUE, v: 2.5, size: .35, life: .7, kind: 2, k: 2 }); if (this.ok.h && this.ok.m) { this.busy = true; await wait(.45); if (!this.live) return; sfx('bong'); tween(1.4, t => { this.bell.rotation.z = sin(t * 22) * .5 * (1 - t); }); speak(this.q.say); this.round(this.face.position.clone().setZ(1), 5); } }
+  async set(k) { this.ok[k] = true; this.tries = 0; sfx('snap', 4); const h = k === 'h' ? this.small : this.big, c = this.face.position.clone(); tween(.4, t => h.scale.setScalar(1 + sin(t * PI) * .15)); this.app.fx.burst(c.add(V3(sin(k === 'h' ? this.ah : this.am) * 1.5, cos(k === 'h' ? this.ah : this.am) * 1.5, .6)), 16, { color: k === 'h' ? PINK : BLUE, v: 2.5, size: .35, life: .7, kind: 2, k: 2 }); if (this.ok.h && this.ok.m) { this.busy = true; await wait(.15); if (!this.live) return; sfx('bong'); tween(1.4, t => { this.bell.rotation.z = sin(t * 22) * .5 * (1 - t); }); speak(this.q.say); this.round(this.face.position.clone().setZ(1), 5); } }
   update(dt) {
     const { pt, H, W } = this.frame(.2), m = this.app.mango, t = this.t += dt, k = pt ? 1.05 : .98; this.face.position.set(pt ? 0 : W * .06, pt ? H * .03 : -.62, 0); this.face.scale.setScalar(k);
     const go = (o, a) => { const d = -a - o.rotation.z; o.rotation.z += Math.atan2(sin(d), cos(d)) * (1 - Math.exp(-16 * dt)); }; go(this.small, this.ah); go(this.big, this.am); this.idle += dt; if (this.idle > 9 && !this.busy) { this.idle = 0; speak(this.q.say); }
@@ -60,7 +60,7 @@ export class Pizza extends Mini {
     const b = std(0x2b3a78, { rough: .5, rim: .8 }), w = std(0xffffff, { rough: .5 }), o = std(0xffa02e, { rough: .4 }), eye = std(0x10101f, { rough: .06 }), P = this.guest = group(); this.coat = b;
     P.add(mesh(G.sphere(.85, 64), b, 0, .95, 0, { s: [1, 1.15, .9] }), mesh(G.sphere(.7, 64), w, 0, .82, .18, { s: [.95, 1.12, .95] }), mesh(G.cone(.17, .36, 18), o, 0, 1.3, .92, { r: [PI / 2, 0, 0] })); for (const s of [-1, 1]) P.add(mesh(G.sphere(.17, 18), w, s * .27, 1.55, .66), mesh(G.sphere(.1, 14), eye, s * .25, 1.55, .78, { s: [1, 1.15, .6] }), mesh(G.sphere(.03, 8), glow(0xffffff, 1.4), s * .25 - .03, 1.6, .84), mesh(G.sphere(.28, 18), o, s * .36, .06, .22, { s: [1, .4, 1.5] }), mesh(G.sphere(.3, 18), b, s * .86, .95, 0, { s: [.4, 1.5, .8], r: [0, 0, s * .35] })); this.scene.add(P);
   }
-  enter() { this.start('pizza', 5); this.items = []; this.app.ui.say('Pizza Party!'); wait(1.4).then(() => this.live && this.next()); }
+  enter() { this.start('pizza', 5); this.items = []; this.app.ui.say('Pizza Party!'); wait(.9).then(() => this.live && this.next()); }
   clear() { this.items.forEach(i => drop(i.g)); this.items = []; }
   slice(n) {
     const a = PI / n, g = group(), r = 2.45, sec = (r0, h, bv) => { const s = new THREE.Shape(), pad = .035 / sin(Math.min(a, PI / 2)); s.moveTo(0, pad); if (n > 1) { for (let i = 0; i <= 20; i++) { const q = PI / 2 - a + .02 + (i / 20) * (a * 2 - .04); s.lineTo(cos(q) * r0, sin(q) * r0); } } s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: true, bevelSize: bv, bevelThickness: bv, bevelSegments: 2 }); };
@@ -77,9 +77,9 @@ export class Pizza extends Mini {
   ask(label) { const { q } = this; this.app.ui.question({ label, text: q.p ? `<span class="fr"><i>${q.p}</i><i>${q.q}</i></span>` : q.text, count: 0 }); }
   async give() {
     if (this.busy || !this.live) return; const n = this.items.filter(i => i.on).length, { app, q } = this;
-    if (n !== q.need) { this.slips++; sfx('bad'); wiggle(this.guest, .15); app.mango.play('no', .9); speak(n > q.need ? 'Too many slices!' : 'Not enough slices!'); this.ask(n > q.need ? 'Too many!' : 'Not enough!'); if (q.p && this.slips > 1) this.show = 3; this.app.ui.cta('Give', 0x18b56b, () => this.give()); return; }
+    if (n !== q.need) { this.slips++; this.app.miss(); sfx('bad'); wiggle(this.guest, .15); app.mango.play('no', .9); speak(n > q.need ? 'Too many slices!' : 'Not enough slices!'); this.ask(n > q.need ? 'Too many!' : 'Not enough!'); if (q.p && this.slips > 1) this.show = 3; this.app.ui.cta('Give', 0x18b56b, () => this.give()); return; }
     this.busy = true; app.ui.cta(null); app.ui.say('Yummy!'); const to = this.guest.position.clone().add(V3(0, 1.2 * this.guest.scale.x, .8)); this.items.filter(i => i.on).forEach((s, j) => { s.gone = 1; const a = s.g.position.clone(), b = this.pie.worldToLocal(to.clone()); wait(j * .09).then(() => tween(.5, t => { s.g.position.lerpVectors(a, b, t); s.g.position.y += sin(t * PI) * .8; s.g.position.z += sin(t * PI); s.g.scale.setScalar(Math.max(.01, 1 - t * .85)); if (t === 1) { s.g.visible = false; sfx('pop', j); } })); });
-    await wait(.6 + q.need * .09); if (!this.live) return; tween(.8, t => { this.jump = abs(sin(t * PI * 2)) * .5; }, ease.lin); this.round(to, 5);
+    await wait(.35 + q.need * .09); if (!this.live) return; tween(.8, t => { this.jump = abs(sin(t * PI * 2)) * .5; }, ease.lin); this.round(to, 5);
   }
   update(dt) {
     const { pt, H, W } = this.frame(.2), m = this.app.mango, t = this.t += dt, k = this.size = pt ? 1.06 : .84; this.pie.position.set(0, pt ? H * .07 : -.32, 0); this.pan.position.copy(this.pie.position); this.pan.scale.setScalar(k); if (this.pie.scale.x > .99) this.pie.scale.setScalar(k);
@@ -98,7 +98,7 @@ export class Train extends Mini {
     this.car = fuse(group(mesh(G.box(2.06, .5, 1, .1), std(0x8b5cff, { rough: .4, rim: .7 }), 0, .45, 0), mesh(G.box(2.12, .12, 1.06, .05), gold, 0, .7, 0), mesh(G.box(.4, .1, .2, .03), dark, -1.14, .25, 0))); const rail = group(mesh(G.box(80, .1, .12, .03), std(0xb9c4ff, { metal: .6, rough: .3 }), 0, -.22, .56), mesh(G.box(80, .1, .12, .03), std(0xb9c4ff, { metal: .6, rough: .3 }), 0, -.22, -.4)); for (let i = 0; i < 80; i++) rail.add(mesh(G.box(.34, .1, 1.5, .03), std(0x7a5a9a, { rough: .9 }), i - 40, -.32, .1)); 
     this.rail = fuse(rail); this.bank = mesh(G.box(80, .85, 3.4, .3), std(0x2f9a7a, { rough: .95, rim: .4 }), 0, 0, -.7); this.scene.add(this.rail, this.bank); this.tray = group(); this.scene.add(this.tray); this.cars = []; this.items = []; this.x = 20;
   }
-  enter() { this.start('train', 4); this.set = shuffle(SENTENCES[save.age]).slice(0, 4); this.app.ui.say('Put the words in order!'); this.x = 20; wait(1.7).then(() => this.live && this.next()); }
+  enter() { this.start('train', 4); this.set = shuffle(SENTENCES[save.age]).slice(0, 4); this.app.ui.say('Put the words in order!'); this.x = 20; wait(1.2).then(() => this.live && this.next()); }
   clear() { this.items.forEach(i => drop(i.g)); this.cars.forEach(c => this.train.remove(c)); this.cars = []; this.items = []; }
   title() { const { words } = this.q; this.app.ui.question({ text: `<span class="sent">${words.map((w, i) => i < this.i ? w : i === this.i ? '<b class="gap"></b>' : '<b class="gap dim"></b>').join(' ')}</span>`, count: 0 }); }
   next() {
@@ -108,9 +108,9 @@ export class Train extends Mini {
   spot(i) { const { pt, W, H } = this.dims(), n = this.items.length, per = pt ? 3 : n > 5 ? 4 : n, r = i / per | 0, c = i % per, k = Math.min(per, n - r * per); return V3((c - (k - 1) / 2) * 2.12, (pt ? -H * .17 : n > 5 ? -H * .19 : -H * .25) - r * 1.12, .6); }
   pointer(type, ray) { if (type !== 'down' || this.busy) return; const it = near(ray, this.items.filter(o => o.in), 1.05); if (it) this.pick(it); else if (planeAt(ray, 0).y > this.train.position.y - .3) { this.idle = 0; speak(this.text); } }
   async pick(it) {
-    const { words } = this.q; this.idle = 0; if (it.w !== words[this.i]) { this.slips++; this.tries = (this.tries || 0) + 1; sfx('bad'); this.app.mango.play('no', .7); wiggle(it.g); speak(it.w.toLowerCase()); return; }
+    const { words } = this.q; this.idle = 0; if (it.w !== words[this.i]) { this.slips++; this.app.miss(); this.tries = (this.tries || 0) + 1; sfx('bad'); this.app.mango.play('no', .7); wiggle(it.g); speak(it.w.toLowerCase()); return; }
     const car = this.cars[this.i], last = ++this.i === words.length; it.in = false; this.tries = 0; speak(it.w.toLowerCase()); sfx('snap', this.i); this.title(); if (last) this.busy = true; const a = it.g.position.clone(); car.attach(it.g); const p = it.g.position.clone(), b = V3(0, 1.18, .1); tween(.45, t => { it.g.position.lerpVectors(p, b, t); it.g.position.y += sin(t * PI) * .9; it.g.rotation.z = sin(t * PI) * .2; if (t === 1) this.app.fx.burst(it.g.getWorldPosition(V3()), 10, { color: 0xffd23f, v: 2.5, size: .3, life: .6, kind: 2, k: 2 }); }); void a;
-    if (!last) return; await wait(.9); if (!this.live) return; speak(this.text); for (const c of this.cars) { tween(.4, t => { c.position.y = sin(t * PI) * .35; }, ease.lin); await wait(.3); if (!this.live) return; } for (let i = 0; i < 20 && talking(); i++) await wait(.1); if (!this.live) return; sfx('toot'); await wait(.3); this.bye = true; this.round(V3(0, 1.5, 1), 6);
+    if (!last) return; await wait(.5); if (!this.live) return; speak(this.text); for (const c of this.cars) { tween(.4, t => { c.position.y = sin(t * PI) * .35; }, ease.lin); await wait(.11); if (!this.live) return; } for (let i = 0; i < 20 && talking(); i++) await wait(.1); if (!this.live) return; sfx('toot'); await wait(.1); this.bye = true; this.round(V3(0, 1.5, 1), 6);
   }
   update(dt) {
     const { pt, H, W } = this.frame(.2), m = this.app.mango, t = this.t += dt, n = this.cars.length, len = 2.4 + n * 2.3, y = pt ? H * .08 : H * .06; this.idle += dt; if (this.idle > 10 && !this.busy) { this.idle = 0; speak(this.text); }
@@ -132,7 +132,7 @@ export class Flip extends Mini {
     this.rings = [0, 1, 2].map(() => { const m = mesh(new THREE.RingGeometry(.9, 1, 48), glow(0xffffff, 1.2, { transparent: true, depthWrite: false }), 0, 0, 0, { cast: false, recv: false }); this.scene.add(m); return m; }); this.lines = Array.from({ length: 9 }, (_, i) => { const m = mesh(G.box(1.3, .06, .06, .02), glow(0xffffff, 1.1, { transparent: true, opacity: .75 }), 0, 0, 0, { cast: false, recv: false }); m.userData.i = i; this.scene.add(m); return m; });
     this.tray = group(); this.scene.add(this.tray); this.items = []; this.s = 0; this.act = 'size'; this.on = 0;
   }
-  enter() { this.start('flip', 5); this.set = shuffle(OPPOSITES[save.age]).slice(0, 5); this.act = 'none'; this.s = this.k = 0; this.on = 0; this.app.ui.say('Find the opposite!'); wait(1.6).then(() => this.live && this.next()); }
+  enter() { this.start('flip', 5); this.set = shuffle(OPPOSITES[save.age]).slice(0, 5); this.act = 'none'; this.s = this.k = 0; this.on = 0; this.app.ui.say('Find the opposite!'); wait(1).then(() => this.live && this.next()); }
   clear() { this.items.forEach(i => drop(i.g)); this.items = []; this.app.mango.mouth.rotation.z = 0; }
   async next() {
     this.clear(); const q = this.q = makeFlip(save.age, this.set[this.n]); this.act = q.act; this.k = this.s = q.side; this.on = 0; this.busy = false; this.idle = 0; const col = [0xff5d8f, 0x2aa9ff, 0xffa62b]; this.items = q.options.map((w, i) => { const g = wordTile(w, col[i], 2.05); g.position.set(0, -14, 1.5); this.tray.add(g); return { g, w, i, up: 0 }; });
@@ -143,8 +143,8 @@ export class Flip extends Mini {
   spot(i) { const { pt, H } = this.dims(), n = this.items.length; return pt && n > 2 ? V3((i % 2 ? 1 : -1) * (i === 2 ? 0 : 1.2), -H * .27 - (i / 2 | 0) * 1.2, 1.5) : V3((i - (n - 1) / 2) * (pt ? 2.4 : 2.6), -H * (pt ? .3 : .37), 1.5); }
   pointer(type, ray) { if (type !== 'down' || this.busy) return; const it = near(ray, this.items, 1.15); if (it) this.pick(it); }
   async pick(it) {
-    this.idle = 0; if (it.w !== this.q.answer) { this.slips++; sfx('bad'); this.app.mango.play('no', .8); wiggle(it.g); speak(it.w); return; }
-    this.busy = true; it.up = 2; sfx('snap', 3); speak(it.w); this.app.ui.question({ label: this.q.show, text: it.w, count: 0 }); await wait(.25); sfx('whoosh'); this.s = 1 - this.q.side; await wait(1.7); if (this.live) this.round(V3(0, this.floor + 2, 2), 5);
+    this.idle = 0; if (it.w !== this.q.answer) { this.slips++; this.app.miss(); sfx('bad'); this.app.mango.play('no', .8); wiggle(it.g); speak(it.w); return; }
+    this.busy = true; it.up = 2; sfx('snap', 3); speak(it.w); this.app.ui.question({ label: this.q.show, text: it.w, count: 0 }); await wait(.25); sfx('whoosh'); this.s = 1 - this.q.side; await wait(.95); if (this.live) this.round(V3(0, this.floor + 2, 2), 5);
   }
   update(dt) {
     const { pt, H, W } = this.frame(.2), { app, act } = this, m = app.mango, t = this.t += dt, k = this.k = damp(this.k, this.s, 5, dt), fy = this.floor = pt ? -H * .1 : -H * .22; this.on = damp(this.on, 1, 4, dt); this.idle += dt; if (this.idle > 10 && !this.busy) { this.idle = 1; speak(`What is the opposite of ${this.q.show}?`); }
@@ -172,14 +172,14 @@ export class Tune extends Mini {
     });
     this.hill = mesh(G.sphere(20, 60), std(0x145a86, { rough: 1, rim: .3, env: .15 }), 0, -24, -7, { cast: false }); this.scene.add(this.hill);
   }
-  enter() { this.start('tune', 5); this.tune = makeTune(save.age); this.num = TUNES[save.age].keys; this.caps.forEach((c, i) => { c.g.visible = i < this.num; }); this.app.ui.say('Listen to the mushrooms!'); wait(2).then(() => this.live && this.next()); }
+  enter() { this.start('tune', 5); this.tune = makeTune(save.age); this.num = TUNES[save.age].keys; this.caps.forEach((c, i) => { c.g.visible = i < this.num; }); this.app.ui.say('Listen to the mushrooms!'); wait(1.4).then(() => this.live && this.next()); }
   sing(c, k = 1) { c.lit = 1; c.sq = 1; sfx('sing', c.i); const p = c.g.position; for (let i = 0; i < 9 * k; i++) this.app.fx.emit(p.x + rnd(-.5, .5), p.y + 1.9 * c.g.scale.x, p.z + .3, { v: 1, vy: 2, color: this.cols[c.i], size: .35, life: .9, kind: 2, k: 2 }); }
   next() { this.len = TUNES[save.age].len[this.n]; this.play(); }
-  async play() { this.busy = true; this.at = 0; this.idle = 0; const id = this.id = {}, ok = () => this.live && this.id === id; await wait(.35); for (const n of this.tune.slice(0, this.len)) { if (!ok()) return; this.sing(this.caps[n]); await wait(save.age === 2 ? .52 : .68); } if (!ok()) return; await wait(.15); if (!ok()) return; this.app.ui.say('Your turn!'); this.busy = false; }
+  async play() { this.busy = true; this.at = 0; this.idle = 0; const id = this.id = {}, ok = () => this.live && this.id === id; await wait(.35); for (const n of this.tune.slice(0, this.len)) { if (!ok()) return; this.sing(this.caps[n]); await wait([.62, .5, .4][save.age]); } if (!ok()) return; await wait(.15); if (!ok()) return; this.app.ui.say('Your turn!'); this.busy = false; }
   pointer(type, ray) { if (type !== 'down' || this.busy) return; let c = null, bd = 1.35; for (const q of this.caps) if (q.g.visible) { const d = ray.distanceToPoint(q.g.position.clone().add(V3(0, 1.1 * q.g.scale.x, 0))); if (d < bd) { bd = d; c = q; } } if (c) this.tap(c); }
   async tap(c) {
-    this.idle = 0; if (c.i !== this.tune[this.at]) { this.busy = true; this.slips++; c.sq = 1; sfx('bad'); this.app.mango.play('no', .9); await wait(.9); if (!this.live) return; this.app.ui.say('Listen again!'); await wait(1.1); if (this.live) this.play(); return; }
-    this.sing(c); if (++this.at < this.len) return; this.busy = true; await wait(.6); if (this.live) this.round(V3(0, 1.5, 2), 5);
+    this.idle = 0; if (c.i !== this.tune[this.at]) { this.busy = true; this.slips++; this.app.miss(); c.sq = 1; sfx('bad'); this.app.mango.play('no', .9); await wait(.45); if (!this.live) return; this.app.ui.say('Listen again!'); await wait(.8); if (this.live) this.play(); return; }
+    this.sing(c, 2); this.app.mango.bump(-6); if (++this.at < this.len) return; this.busy = true; await wait(.4); if (this.live) this.round(V3(0, 1.5, 2), 5);
   }
   update(dt) {
     const { pt, H, W } = this.frame(.4), m = this.app.mango, t = this.t += dt, n = this.num, k = pt ? .92 : Math.min(1.12, W * .62 / n / 2.36); this.idle += dt; if (this.idle > 9 && !this.busy) this.play();

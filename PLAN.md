@@ -11,7 +11,7 @@ open the door. The new world looks completely different and its games are harder
 | Place | Teaches | How it plays |
 |---|---|---|
 | **Sky Island** (world 1) | - | Touch the ground and Mango runs there; seven games and seven treasure chests to find |
-| Comet Run | Math | Chase a star down three roads, one skill each; steer through the right answer |
+| Comet Run | Math | Boss chase down three roads, one skill each: ten quick questions, every right answer blasts the rock monster that took the star |
 | Bubble Bay | English | Spell what you see by popping letter bubbles in order |
 | Hungry Monster | Adding up | Feed it food that adds up to exactly its number |
 | Lily Hop | Counting in steps | Hop across the pond on the next number |
@@ -24,7 +24,7 @@ open the door. The new world looks completely different and its games are harder
 | Word Train | Sentences | Put word blocks on the carriages in order; older players get one word too many |
 | Opposites | Vocabulary | Mango acts out a word (big, loud, freezing); pick the opposite and Mango changes |
 | Singing Mushrooms | Memory, music | Repeat a melody that grows |
-| Hat Shop | Saving and spending | Coins buy hats, fur and pet dragons, from 150 to 5000 coins |
+| Hat Shop | Saving and spending | Coins buy hats, fur and pet dragons, from 300 to 10000 coins |
 
 ## How it starts
 A half-minute story, told by Mango: the island, the locked door that opens a crack to show
@@ -67,3 +67,12 @@ Resolution lowers itself automatically on slower devices.
 - A voice actor for Mango, and composed music
 - Parent area with progress per skill, and several child profiles
 - Accounts and cloud saves (needs children's-privacy review: COPPA / GDPR-K)
+
+## Pace and excitement
+
+- **No waiting.** Tap a gate and Mango rockets there. If a child is still thinking, time slows down instead of forcing a guess.
+- **Combos.** 3, 5 and 8 right in a row give x2, x3 and x4 coins, flames and faster music. A mistake only ends the combo; nothing is taken away.
+- **Fast!** Quick right answers earn 2 extra coins. There is no countdown clock.
+- **Surprise box** after every win: usually coins, sometimes 100, now and then something to wear. Never anything to do with real money.
+- **Harder sooner.** Questions start one level up and rise faster; three-number sums and two-step questions at the top levels.
+- No flashing screens, so it stays safe for children sensitive to light.

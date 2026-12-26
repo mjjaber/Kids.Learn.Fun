@@ -11,10 +11,10 @@ import { story, arrive } from './intro.js';
 import { makeUI } from './ui.js';
 import { ITEMS } from './logic.js';
 import { save, store } from './save.js';
-import { unlock, sfx, setTheme, loadVoice } from './audio.js';
+import { unlock, sfx, setTheme, loadVoice, pump, speak, talking } from './audio.js';
 
 const canvas = document.getElementById('c'), CLS = { math: Run, words: Bay, build: Build, feed: Feed, pads: Pads, catch: Catch, pairs: Pairs, clock: Clock, pizza: Pizza, train: Train, flip: Flip, tune: Tune }, THEME = { hub: 'hub', glow: 'glow', clock: 'glow', pizza: 'build', train: 'build', flip: 'words', tune: 'none', math: 'math', words: 'words', build: 'build', feed: 'build', pads: 'words', catch: 'hub', pairs: 'words' };
-const app = window.game = { keys: {}, worlds: {}, key: 'hub', newKey: null, earned: 0, save };
+const app = window.game = { keys: {}, worlds: {}, key: 'hub', newKey: null, earned: 0, streak: 0, mult: 1, save };
 const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r)));
 
 async function boot() {
@@ -38,18 +38,25 @@ app.story = async () => { if (save.world !== 'hub') { save.world = 'hub'; await 
 app.open = k => { if (k === 'door' || k === 'treasure') return app.home.knock(); if (k === 'back') return app.home.through('back'); if (k !== 'shop') app.home.guide?.done(); if (k === 'shop') app.ui.shop(true); else if (k === 'math' && save.roads[0]) app.ui.roads(); else { if (k === 'math') app.road = 0; app.go(k); } };
 app.go = async (k, from, again) => {
   if (app.busy) { if (k !== app.key) app.queued = [k, from, again]; return; } app.busy = true; app.ui.hud(false); sfx('whoosh'); const f = app.engine.fx; aim();
-  await tween(.55, t => { f.iris = 1 - t; }); app.hold = true; app.world.exit?.();
+  await tween(.4, t => { f.iris = 1 - t; }); app.hold = true; app.world.exit?.();
   // shadow pictures are big; only the world on screen keeps one
   const sh = app.world.sun?.shadow; if (sh?.map && app.world !== app.worlds[k]) { sh.map.dispose(); sh.map = null; }
   const home = k === 'hub' || k === 'glow'; if (!app.worlds[k]) { app.ui.say('Here we go!', true); await frame(); app.worlds[k] = home ? new Hub(app, k) : new CLS[k](app); }
-  app.key = k; app.world = app.worlds[k]; app.earned = 0; f.speed = 0; app.mango.root.rotation.set(0, 0, 0); app.mango.poseT = 0; setTheme(THEME[k]);
+  app.key = k; document.body.dataset.game = k; app.world = app.worlds[k]; app.earned = 0; f.speed = 0; streak(0); app.mango.root.rotation.set(0, 0, 0); app.mango.poseT = 0; setTheme(THEME[k]);
   if (home) { app.world.mode = 'play'; app.ui.hud(true); } else app.ui.hud(true, true);
-  app.world.enter(from); app.hold = false; if (!again) await warm(app.world.scene); app.engine.grace = 1.5; await wait(.1); aim(); await tween(.8, t => { f.iris = t; }); app.busy = false; if (app.queued) { const q = app.queued; app.queued = null; app.go(...q); }
+  app.world.enter(from); app.hold = false; if (!again) await warm(app.world.scene); app.engine.grace = 1.5; await wait(.1); aim(); await tween(.5, t => { f.iris = t; }); app.busy = false; if (app.queued) { const q = app.queued; app.queued = null; app.go(...q); }
 };
 // iris closes on Mango
 function aim() { const p = app.mango.root.position.clone(); p.y += 1; p.project(app.engine.camera); if (Math.abs(p.x) < 1 && Math.abs(p.y) < 1) app.engine.fx.irisAt.set(p.x * .5 + .5, p.y * .5 + .5); else app.engine.fx.irisAt.set(.5, .5); }
 app.earn = (n, at, quiet) => { save.coins += n; app.earned += n; store(); sfx('coin', Math.min(app.earned % 8, 7)); app.ui.coins(true); if (at && !quiet) app.fx.burst(at, 12, { color: 0xffd23f, v: 3, size: .4, kind: 2, life: .7 }); };
-app.win = (k, stars) => { const bonus = stars * 5; app.earn(bonus); if (!save.keys.includes(k)) { save.keys.push(k); app.newKey = k; } store(); app.ui.question(null); app.ui.result(stars, app.earned); };
+// Right answers in a row build a combo: more coins, faster music, and Mango catches fire.
+const streak = n => { app.streak = n; app.mult = n >= 8 ? 4 : n >= 5 ? 3 : n >= 3 ? 2 : 1; pump(app.mult - 1); app.ui.combo(app.mult); };
+app.hit = (at, base = 2, quick = false) => {
+  const was = app.mult; streak(app.streak + 1); const n = (base + (quick ? 2 : 0)) * app.mult, up = app.mult > was; app.earn(n, at); navigator.vibrate?.(up ? [20, 40, 30] : 15);
+  if (up) { const w = ['', '', 'Combo!', 'On fire!', 'Unstoppable!'][app.mult]; app.ui.pop(w, `x${app.mult} coins`); sfx('power', app.mult); const p = app.mango.root.position; app.fx.burst(V3(p.x, p.y + 1, p.z), 46, { colors: [0xff5a1f, 0xffb52e, 0xffe27a], v: 6, vy: 3, size: .6, kind: 2, life: .9 }); wait(.15).then(() => { if (!talking()) speak(w); }); } else app.ui.pop(quick ? 'Fast!' : '', `+${n}`);
+};
+app.miss = () => streak(0);
+app.win = (k, stars) => { const bonus = stars * 5; app.earn(bonus); if (!save.keys.includes(k)) { save.keys.push(k); app.newKey = k; } store(); streak(0); app.ui.question(null); app.ui.result(stars, app.earned); };
 let shakeK = 0; app.shake = k => { shakeK = k; };
 // little pictures of the hats for the shop
 app.thumbs = () => {
@@ -68,7 +75,7 @@ addEventListener('click', unlock, true); addEventListener('contextmenu', e => e.
 addEventListener('keydown', e => { app.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = true; if (!e.repeat && !app.busy) app.world?.key?.(e.key); }); addEventListener('keyup', e => { app.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; }); addEventListener('blur', () => { app.keys = {}; });
 
 let last = performance.now();
-app.step = dt => { U.time.value += dt; runTweens(dt); if (!app.hold) app.world.update(dt); app.fx.update(dt); if (shakeK > .001) { shakeK *= Math.exp(-7 * dt); const c = app.engine.camera; c.position.x += (Math.random() - .5) * shakeK; c.position.y += (Math.random() - .5) * shakeK; } };
+app.step = dt => { U.time.value += dt; runTweens(dt); if (!app.hold) app.world.update(dt); if (app.mult > 1 && !app.hold && app.world !== app.home) { const p = app.mango.root.position, k = app.mango.root.scale.x; for (let i = 0; i < app.mult; i++) if (Math.random() < dt * 22) app.fx.emit(p.x + (Math.random() - .5) * 1.5 * k, p.y + Math.random() * k, p.z - .5 * k, { v: .3, vy: 2.6 * k, color: [0xff4a1a, 0xff9a1f, 0xffd84a][i % 3], size: .62 * k, life: .6, k: 1.5 }); } app.fx.update(dt); if (shakeK > .001) { shakeK *= Math.exp(-7 * dt); const c = app.engine.camera; c.position.x += (Math.random() - .5) * shakeK; c.position.y += (Math.random() - .5) * shakeK; } };
 function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (app.pause) return; app.step(Math.min(raw, .05)); app.engine.render(app.world.scene, raw); }
 app.draw = () => app.engine.render(app.world.scene, 1);
 boot().catch(e => { console.error(e); const l = document.getElementById('lt'); if (l) l.textContent = 'Something went wrong. Please reload the page.'; });

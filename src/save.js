@@ -1,7 +1,7 @@
 const KEY = 'mango-sky-egg-v1';
 const GAMES = ['math', 'words', 'build', 'feed', 'pads', 'catch', 'pairs', 'clock', 'pizza', 'train', 'flip', 'tune'];
 // keys: games won so far. door: the magic door is open. seen: Glow Land was visited. chest: its giant treasure is open.
-const fresh = () => ({ age: null, coins: 0, owned: ['none', 'mango', 'nopet'], hat: 'none', fur: 'mango', pet: 'nopet', intro: false, world: 'hub', keys: [], door: false, seen: false, chest: false, sound: true, stats: Object.fromEntries(GAMES.map(k => [k, [0, 0]])), roads: [0, 0, 0], mathLevel: [1, 0, 0] });
+const fresh = () => ({ age: null, coins: 0, owned: ['none', 'mango', 'nopet'], hat: 'none', fur: 'mango', pet: 'nopet', intro: false, world: 'hub', keys: [], door: false, seen: false, chest: false, sound: true, stats: Object.fromEntries(GAMES.map(k => [k, [0, 0]])), roads: [0, 0, 0], mathLevel: [1, 1, 1] });
 export const save = fresh();
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* private mode: play without saving */ }
 // Saves from earlier versions: lights became keys, and a hatched dragon stays as a pet.

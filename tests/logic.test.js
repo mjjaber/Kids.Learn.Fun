@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeQuestion, makeLetters, WORDS, makeFeed, makeHops, makeCatch, TOYS, outline, buy, makeClock, makePizza, makeTrain, makeFlip, makeTune, SENTENCES, OPPOSITES, TUNES } from '../src/logic.js';
+import { makeQuestion, makeLetters, WORDS, makeFeed, makeHops, makeCatch, TOYS, outline, buy, openBox, pickWords, makeClock, makePizza, makeTrain, makeFlip, makeTune, SENTENCES, OPPOSITES, TUNES } from '../src/logic.js';
 import { findPath, clearLine, isFree } from '../src/path.js';
 
 test('every math question has one right answer among three different options', () => {
@@ -32,18 +32,23 @@ test('Mango can walk around the magic door, and to any spot, without touching a 
   for (let i = 0; i < 400; i++) { const a = pt(), b = pt(); if (!isFree(a.x, a.z, solids, inside, .62)) continue; const e = check(a, b); if (isFree(b.x, b.z, solids, inside, .62)) assert.ok(Math.hypot(e.x - b.x, e.z - b.z) < .01); }
 });
 test('the small games can always be won', () => {
-  for (let age = 0; age < 3; age++) for (let round = 0; round < 5; round++) for (let i = 0; i < 500; i++) {
+  for (let age = 0; age < 3; age++) for (let round = 0; round < 6; round++) for (let i = 0; i < 500; i++) {
     const f = makeFeed(age, round); assert.equal(f.items.length, 6); assert.ok(f.items.every(v => v > 0), JSON.stringify(f)); let ok = false; for (let m = 1; m < 64; m++) ok ||= f.items.reduce((s, v, k) => s + (m >> k & 1 ? v : 0), 0) === f.target; assert.ok(ok, JSON.stringify(f)); assert.ok(age || f.items.every(v => v <= 3), JSON.stringify(f));
-    const h = makeHops(age, round % 4); assert.equal(h.rows.length, 8); h.rows.forEach((o, k) => { assert.equal(new Set(o).size, 3); assert.ok(o.includes(h.start + h.by * (k + 1))); });
+    const h = makeHops(age, round % 4); assert.equal(h.rows.length, 12); h.rows.forEach((o, k) => { assert.equal(new Set(o).size, 3); assert.ok(o.includes(h.start + h.by * (k + 1))); });
     makeCatch(age).forEach(q => { assert.ok(q.good.length >= 2 && q.bad.length > 3); });
   }
 });
 test('shop never lets coins go below zero or charges twice', () => {
-  const s = { coins: 155, owned: ['none'], hat: 'none' };
-  assert.equal(buy(s, 'crown'), 'poor'); assert.equal(s.coins, 155);
+  const s = { coins: 305, owned: ['none'], hat: 'none' };
+  assert.equal(buy(s, 'crown'), 'poor'); assert.equal(s.coins, 305);
   assert.equal(buy(s, 'propeller'), 'bought'); assert.equal(s.coins, 5);
   assert.equal(buy(s, 'propeller'), 'worn'); assert.equal(s.coins, 5);
 });
+test('the surprise box always gives something, and never the same thing twice', () => {
+  const s = { coins: 0, owned: [] }, got = { coins: 0, jackpot: 0, item: 0 }; for (let i = 0; i < 20000; i++) { const c = s.coins, b = openBox(s, 1 + i % 3); got[b.kind]++; if (b.id) assert.equal(s.coins, c); else assert.ok(s.coins - c >= 11 && s.coins - c <= 100); }
+  assert.equal(new Set(s.owned).size, s.owned.length); assert.ok(s.owned.length > 3 && !s.owned.includes('glow')); assert.ok(got.jackpot > 1000);
+});
+test('a spelling game has five different words', () => { for (let age = 0; age < 3; age++) for (let i = 0; i < 200; i++) assert.equal(new Set(pickWords(age)).size, 5); });
 test('prizes can only be worn once they are won', () => {
   const s = { coins: 9999, owned: [], fur: 'mango' }; assert.equal(buy(s, 'glow'), 'locked'); assert.equal(s.fur, 'mango'); assert.equal(s.coins, 9999); s.owned.push('glow'); assert.equal(buy(s, 'glow'), 'worn');
 });

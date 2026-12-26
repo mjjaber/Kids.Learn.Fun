@@ -27,6 +27,7 @@ const FX = {
   pop: (t, k = 0) => { note(60 + k * 2, t, .1, { v: .3, to: 84 + k * 2 }); hiss(t, .05, 3000, .15); bell(72 + major[Math.min(k, 10)], t + .05, .14); },
   snap: (t, k = 0) => { note(52, t, .09, { type: 'triangle', v: .4, to: 40 }); bell(72 + major[Math.min(k, 10)], t + .03, .17); }, jump: t => note(60, t, .35, { type: 'triangle', v: .22, to: 84 }), whoosh: t => hiss(t, .55, 300, .5, 2600), turn: t => { bell(79, t, .1); hiss(t, .08, 2000, .1); },
   win: t => { [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => { bell(n, t + i * .09, .16); }); [60, 64, 67].forEach(n => note(n, t + .7, 1.4, { type: 'triangle', v: .1 })); },
+  power: (t, k = 2) => { [0, 4, 7, 12, 16].forEach((n, i) => note(55 + n + k * 2, t + i * .055, .22, { type: 'square', v: .07, to: 57 + n + k * 2 })); hiss(t + .2, .5, 500, .4, 5000); }, boom: t => { note(48, t, .55, { type: 'triangle', v: .6, to: 22 }); hiss(t, .45, 900, .7, 160); }, zap: t => { note(90, t, .3, { type: 'sawtooth', v: .07, to: 62 }); hiss(t, .25, 2400, .3, 700); },
   crack: t => { hiss(t, .12, 1800, .6, 500); note(45, t, .15, { type: 'triangle', v: .4, to: 33 }); }, unlock: t => { hiss(t, .05, 2600, .5, 900); note(50, t + .02, .1, { type: 'triangle', v: .4, to: 40 }); [72, 79, 84, 91].forEach((n, i) => bell(n, t + .1 + i * .07, .15)); }, locked: t => { for (const d of [0, .12, .22]) { hiss(t + d, .05, 1500, .3, 700); note(47, t + d, .07, { type: 'triangle', v: .22, to: 42 }); } },
   sing: (t, k = 0) => { const n = 65 + [0, 4, 7, 11, 14][k]; note(n, t, .75, { v: .26, a: .03 }); note(n + 12, t, .5, { v: .07, a: .03 }); note(n, t, .7, { type: 'triangle', v: .09, a: .03 }); },
   tick: t => hiss(t, .025, 2800, .2, 1900), bong: t => { note(55, t, 1.6, { v: .3 }); note(62, t, 1, { v: .1 }); note(71, t, .7, { v: .07 }); },
@@ -34,21 +35,23 @@ const FX = {
 };
 export const sfx = (n, k) => { if (ac && save.sound) FX[n](ac.currentTime + .005, k); };
 export const setTheme = t => { theme = t; };
+// The better the combo, the faster and fuller the music.
+let hype = 0; export const pump = k => { hype = k; };
 const TH = {
   hub: { bpm: 96, ch: [[60, 64, 67, 71], [57, 60, 64, 67], [65, 69, 72, 76], [67, 71, 74, 77]], w: 'triangle' },
-  math: { bpm: 132, ch: [[57, 60, 64, 69], [53, 57, 60, 65], [60, 64, 67, 72], [55, 59, 62, 67]], w: 'sawtooth', drum: 1 },
+  math: { bpm: 148, ch: [[57, 60, 64, 69], [53, 57, 60, 65], [60, 64, 67, 72], [55, 59, 62, 67]], w: 'sawtooth', drum: 1 },
   words: { bpm: 80, ch: [[62, 66, 69, 73], [59, 62, 66, 69], [67, 71, 74, 78], [69, 73, 76, 79]], w: 'sine' },
   build: { bpm: 104, ch: [[65, 69, 72, 76], [60, 64, 67, 72], [62, 65, 69, 74], [58, 62, 65, 70]], w: 'triangle' },
   glow: { bpm: 76, ch: [[62, 65, 69, 76], [58, 62, 65, 69], [65, 69, 72, 79], [60, 64, 67, 74]], w: 'sine' },
 };
 const PAT = [0, 2, 1, 3, 2, 1, 3, 2, 0, 3, 2, 1, 3, 1, 2, 3];
 function sched() {
-  if (!ac || ac.state !== 'running') return; const T = TH[theme]; if (!T) return; const s = 60 / T.bpm / 2; if (next < ac.currentTime) next = ac.currentTime + .05;
+  if (!ac || ac.state !== 'running') return; const T = TH[theme]; if (!T) return; const s = 60 / (T.bpm * (1 + hype * .09)) / 2; if (next < ac.currentTime) next = ac.currentTime + .05;
   while (next < ac.currentTime + .35) {
     const i = step % 16, c = T.ch[(step / 16 | 0) % 4];
     if (i % 2 === 0 || Math.random() < .55) note(c[PAT[i]] + 12, next, .5, { type: T.w === 'sawtooth' ? 'square' : 'sine', v: T.w === 'sawtooth' ? .05 : .13, dest: music });
     if (i % 8 === 0) { note(c[0] - 24, next, s * 7, { type: 'triangle', v: .32, dest: music, a: .02 }); c.forEach(n => note(n, next, s * 8, { type: T.w, v: T.w === 'sawtooth' ? .018 : .045, dest: music, a: .25 })); }
-    if (T.drum) { if (i % 4 === 0) note(48, next, .16, { v: .7, to: 26, dest: music }); if (i % 4 === 2) hiss(next, .05, 8000, .14, 7000, music); if (i % 8 === 4) hiss(next, .14, 1900, .28, 1200, music); }
+    if (T.drum || hype) { if (i % 4 === 0) note(48, next, .16, { v: .7, to: 26, dest: music }); if (i % 4 === 2) hiss(next, .05, 8000, .14, 7000, music); if (i % 8 === 4) hiss(next, .14, 1900, .28, 1200, music); }
     else if (i % 4 === 2) hiss(next, .03, 6000, .05, 5000, music);
     next += s; step++;
   }

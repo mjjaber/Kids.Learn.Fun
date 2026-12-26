@@ -1,33 +1,34 @@
 // The thin layer of buttons on top of the 3D world.
 import { save, store, reset } from './save.js';
-import { AGES, ITEMS, ROADS, buy } from './logic.js';
+import { AGES, ITEMS, ROADS, buy, openBox } from './logic.js';
 import { FURS } from './mango.js';
 import { sfx, speak, setSound } from './audio.js';
 const $ = id => document.getElementById(id), show = (id, on = true) => { $(id).hidden = !on; };
 const COIN = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="18" fill="#d97a00"/><circle cx="20" cy="19" r="18" fill="#ffc21f"/><circle cx="20" cy="19" r="13.5" fill="#ffd95e"/><path d="M20 9l3 6.4 7 .8-5.200 4.800 1.500 6.900L20 24.400l-6.300 3.500 1.500-6.900L10 16.200l7-.8z" fill="#e88b00"/></svg>';
 const STAR = (f, s) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8l12.500 26 28.500 3.800-21 19.700 5.300 28.300L50 72 24.700 85.800 30 57.500 9 37.800 37.500 34z" fill="${f}" stroke="${s}" stroke-width="8" stroke-linejoin="round"/></svg>`;
+const GIFT = '<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="18" y="50" width="84" height="60" rx="10" fill="#ff4f9a"/><rect x="51" y="50" width="18" height="60" fill="#ffd23f"/><g class="lid"><rect x="10" y="32" width="100" height="24" rx="9" fill="#ff77b3"/><rect x="51" y="32" width="18" height="24" fill="#ffe27a"/><path d="M60 32C40 30 26 20 34 11s22 4 26 21c4-17 18-30 26-21s-6 19-26 21z" fill="#ffd23f" stroke="#e8a400" stroke-width="3"/></g></svg>';
 const KEYI = on => `<svg viewBox="0 0 24 40" class="${on ? 'on' : ''}" aria-hidden="true"><circle cx="12" cy="11" r="7.500"/><path d="M12 19v17M12 34h7M12 28h5"/></svg>`;
 const I = p => `<svg viewBox="0 0 24 24" fill="none" stroke="#14224f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 
 // Pictures that show why an answer is right.
 const dot = (c, n, x = '') => `<u class="${x}" style="--d:${c}"></u>`.repeat(n), wrap = h => `<div class="help">${h}</div>`, P = '#ff5d8f', B = '#2aa9ff';
 function helpHTML(h) {
-  if (h.kind === 'add') return wrap(`<p>${dot(P, h.a)}</p><p>${dot(B, h.b)}</p>`); if (h.kind === 'sub') return wrap(`<p>${dot(P, h.a - h.b)}${dot(P, h.b, 'out')}</p>`); if (h.kind === 'missing') return wrap(`<p>${dot(P, h.a)}${dot(B, h.b, 'ring')}</p>`);
+  if (h.kind === 'add') return wrap(`<p>${dot(P, h.a)}</p><p>${dot(B, h.b)}</p>${h.c ? `<p>${dot('#ffb020', h.c)}</p>` : ''}`); if (h.kind === 'two') return wrap(`<p>${h.a} × ${h.b} = ${h.a * h.b}</p><p>${h.a * h.b} + ${h.c} = ${h.a * h.b + h.c}</p>`); if (h.kind === 'sub') return wrap(`<p>${dot(P, h.a - h.b)}${dot(P, h.b, 'out')}</p>`); if (h.kind === 'missing') return wrap(`<p>${dot(P, h.a)}${dot(B, h.b, 'ring')}</p>`);
   if (h.kind === 'times') return wrap(Array.from({ length: h.a }, () => `<p>${dot(P, h.b, h.a * h.b > 40 ? 'sm' : '')}</p>`).join('')); if (h.kind === 'compare') return wrap(h.list.map(n => `<p><em>${n}</em><s style="width:${n * 9}px"></s></p>`).join(''));
   if (h.kind === 'step') return wrap(`<p><em>+${h.by}</em> each time</p>`); if (h.kind === 'tens') { const t = n => Math.floor(n / 10) * 10; return wrap(`<p>${t(h.a)} + ${t(h.b)} = ${t(h.a) + t(h.b)}</p><p>${h.a % 10} + ${h.b % 10} = ${h.a % 10 + h.b % 10}</p>`); }
   return wrap('<p>Count them one by one</p>');
 }
 
 export function makeUI(app) {
-  let nextRoad = false, sayT, ctaFn, tab = 'hat', thumbs;
+  let nextRoad = false, box = null, sayT, ctaFn, tab = 'hat', thumbs;
   $('home').innerHTML = I('<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="#ffc21f"/>'); $('gear').innerHTML = I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.300" fill="#ffc21f"/><circle cx="9" cy="17" r="2.300" fill="#ffc21f"/>');
   const on = (id, f) => $(id).addEventListener('click', e => { e.stopPropagation(); sfx('tap'); f(e); });
   on('home', () => app.world === app.home ? ui.shop(false) : app.world && app.go(save.world, app.key)); on('gear', () => ui.settings()); on('purse', () => { if (app.world === app.home && app.world.mode === 'play') app.world.goTo('shop'); });
-  on('play', () => { show('title', false); save.age === null ? ui.age() : app.begin(); }); on('again', () => { show('result', false); if (nextRoad) app.road++; app.go(app.key, null, true); }); on('done', () => { show('result', false); app.go(save.world, app.key); });
+  on('play', () => { show('title', false); save.age === null ? ui.age() : app.begin(); }); on('gift', () => ui.box()); on('again', () => { ui.box(true); show('result', false); if (nextRoad) app.road++; app.go(app.key, null, true); }); on('done', () => { ui.box(true); show('result', false); app.go(save.world, app.key); });
   $('set').addEventListener('click', e => { if (e.target.id === 'set') show('set', false); });
   $('roads').addEventListener('click', e => { const b = e.target.closest('.road'); if (b && !b.disabled) { show('roads', false); sfx('tap'); app.road = +b.dataset.i; app.go('math'); } else if (e.target.id === 'roads') { show('roads', false); app.ui.cta('Comet Run', 0xff4f9a, () => app.open('math')); } });
   $('ages').innerHTML = AGES.map((a, i) => `<button class="age" style="--c:${['#ff7a2f', '#12a8ff', '#8b5cff'][i]}" data-i="${i}">${a}</button>`).join('');
-  $('ages').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; save.age = +b.dataset.i; save.mathLevel = [1, 0, 0]; store(); sfx('good'); show('age', false); app.begin(); });
+  $('ages').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; save.age = +b.dataset.i; save.mathLevel = [1, 1, 1]; store(); sfx('good'); show('age', false); app.begin(); });
   const ui = {
     // Story mode: film bars and a skip button.
     cine(on, skip) { document.body.classList.toggle('cine', on); show('skip', on); if (on) $('skip').onclick = () => { sfx('tap'); $('say').classList.add('off'); skip(); }; },
@@ -39,7 +40,7 @@ export function makeUI(app) {
     // How many keys so far. Hidden once the door (or treasure) is open.
     keys(on) { const h = app.home, go = on && h && !h.opened; show('keys', !!go); if (go) $('keys').innerHTML = Array.from({ length: h.need }, (_, i) => KEYI(i < h.won.length)).join(''); },
     coins(hit) { $('purse').innerHTML = COIN + `<span>${save.coins}</span>`; if (hit) { $('purse').classList.remove('hit'); void $('purse').offsetWidth; $('purse').classList.add('hit'); } },
-    progress(n, t) { show('dots'); $('dots').innerHTML = Array.from({ length: t }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join(''); },
+    progress(n, t) { show('dots'); $('dots').className = `abs${t > 7 ? ' many' : ''}`; $('dots').innerHTML = Array.from({ length: t }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join(''); },
     question(q, help) { show('q', false); if (!q) return; $('say').classList.add('off'); const cols = q.count > 5 ? Math.ceil(q.count / 2) : q.count; $('q').innerHTML = (q.label ? `<small>${q.label}</small>` : '') + (q.count ? `<div class="stars" style="grid-template-columns:repeat(${cols},auto)">${STAR('#ffc21f', '#e88b00').repeat(q.count)}</div>` : q.text.replace('= ?', '= <b>?</b>').replace(/(^|[+×,] )\?/, '$1<b>?</b>').replace(/^_|_$/, '<b class="gap"></b>')) + (help ? helpHTML(q.help) : ''); void $('q').offsetWidth; show('q'); },
     // Pick a road: one skill each, opened in order.
     roads() {
@@ -47,8 +48,18 @@ export function makeUI(app) {
     },
     answer(a) { const b = $('q').querySelector('b'); if (b) { b.textContent = a; b.style.color = '#12a86b'; } },
     cta(label, color, fn) { ctaFn = fn; show('cta', !!label); if (label) { $('cta').innerHTML = `<button class="big" style="--c:#${color.toString(16).padStart(6, '0')}">${label}</button>`; $('cta').firstChild.onclick = () => { sfx('tap'); const f = ctaFn; ui.cta(null); f(); }; } },
+    // Big words that jump out and fade: "Fast! +4".
+    pop(big, small) { const e = document.createElement('div'); e.className = 'popw'; e.innerHTML = (big ? `<b>${big}</b>` : '') + (small ? `<i>${small}</i>` : ''); $('pops').replaceChildren(e); setTimeout(() => e.remove(), 950); },
+    combo(m) { const c = $('combo'); if (m < 2) return show('combo', false); c.textContent = `x${m}`; c.style.setProperty('--k', m); c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); show('combo'); },
+    // The surprise box: three taps to open. `now` collects it without the show.
+    box(now) {
+      if (!box) return; const g = $('gift'); if (!now && ++box.taps < 3) { sfx('locked'); g.classList.remove('hop'); void g.offsetWidth; g.classList.add('hop'); g.style.setProperty('--s', 1 + box.taps * .13); navigator.vibrate?.(15); return; }
+      const w = openBox(save, box.stars); box = null; store(); ui.coins(true); if (now) return; if (w.id) thumbs ??= app.thumbs(); const it = w.id && ITEMS.find(i => i.id === w.id), f = it && FURS[w.id];
+      g.classList.add('open'); g.disabled = true; $('giftw').innerHTML = it ? `${it.kind === 'fur' ? `<u style="background:#${f.root.toString(16).padStart(6, '0')}"></u>` : `<img alt="" src="${thumbs[w.id]}">`}<span>${it.name}!</span>` : COIN + `<span>+${w.coins}</span>`; show('giftw'); sfx(w.kind === 'coins' ? 'buy' : 'power', 4); if (w.kind !== 'coins') sfx('win'); speak(it ? 'You found a new thing to wear!' : w.kind === 'jackpot' ? 'Jackpot!' : 'You found coins!');
+      const n = w.kind === 'coins' ? 16 : 34; for (let i = 0; i < n; i++) { const e = document.createElement('s'), a = i / n * 6.28, r = 90 + Math.random() * 130; e.style.cssText = `--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r - 50}px;background:${['#ff4f7b', '#ffc83d', '#35d6c0', '#5aa9ff', '#9a5cff'][i % 5]}`; $('giftbox').append(e); setTimeout(() => e.remove(), 1000); }
+    },
     say(t, quiet, aloud = t) { clearTimeout(sayT); $('say').textContent = t; $('say').classList.remove('off'); if (!quiet) speak(aloud); sayT = setTimeout(() => $('say').classList.add('off'), 1700 + t.length * 45); },
-    result(stars, coins) { $('rt').textContent = ['Nice try!', 'Great job!', 'Superstar!'][stars - 1]; $('stars').innerHTML = [0, 1, 2].map(i => i < stars ? STAR('#ffc21f', '#e88b00') : STAR('#e3e9f6', '#c9d3ea')).join(''); $('won').innerHTML = COIN + `<span>+${coins}</span>`; nextRoad = app.key === 'math' && app.road < 2 && !save.roads[app.road + 1]; $('again').textContent = nextRoad ? 'Next road' : 'Again'; speak($('rt').textContent); show('result'); $('done').focus({ preventScroll: true }); },
+    result(stars, coins) { $('rt').textContent = ['Nice try!', 'Great job!', 'Superstar!'][stars - 1]; $('stars').innerHTML = [0, 1, 2].map(i => i < stars ? STAR('#ffc21f', '#e88b00') : STAR('#e3e9f6', '#c9d3ea')).join(''); $('won').innerHTML = COIN + `<span>+${coins}</span>`; nextRoad = app.key === 'math' && app.road < 2 && !save.roads[app.road + 1]; $('again').textContent = nextRoad ? 'Next road' : 'Again'; speak($('rt').textContent); box = { stars, taps: 0 }; const g = $('gift'); g.innerHTML = GIFT; g.className = ''; g.disabled = false; g.style.setProperty('--s', 1); show('giftw', false); show('result'); $('done').focus({ preventScroll: true }); },
     shop(on) { const h = app.home; if (!on) { show('shop', false); app.mango.wear(save); app.dragon.wear(save.pet); h.mode = 'play'; h.near = 'shop'; ui.hud(true); ui.cta('Open shop', 0x18b56b, () => app.open('shop')); return; } h.mode = 'shop'; h.v.set(0, 0, 0); h.target = null; h.face = 0; show('home'); show('gear', false); ui.keys(false); show('cta', false); thumbs ??= app.thumbs(); show('shop'); ui.drawShop(); },
     drawShop() {
       $('tabs').innerHTML = [['hat', 'Hats'], ['fur', 'Colors'], ['pet', 'Pets']].map(([k, n]) => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('');
@@ -59,7 +70,7 @@ export function makeUI(app) {
       $('setb').innerHTML = `<div class="line">Age<div>${AGES.map((a, i) => opt('age', i, a, save.age === i)).join('')}</div></div><div class="line">Sound<div>${opt('snd', 1, 'On', save.sound)}${opt('snd', 0, 'Off', !save.sound)}</div></div><div class="line">Math<span>${pc(add('math', 'feed', 'pads', 'clock', 'pizza'))}</span></div><div class="line">English<span>${pc(add('words', 'catch', 'pairs', 'train', 'flip'))}</span></div><div class="line">Toys<span>${s.build[1] ? s.build[1] + ' built' : 'Not played yet'}</span></div><div class="line">Music<span>${pc(s.tune)}</span></div><div class="line">Glow Land<div><button data-travel="1">${save.world === 'glow' ? 'Go to Sky Island' : 'Go there now'}</button></div></div><div class="line">Story<div><button data-story="1">Watch again</button></div></div><div class="line">Start over<div><button data-reset="1">Reset</button></div></div><br><button class="big" data-close="1" style="margin:auto">Back to game</button>`; show('set');
     },
   };
-  $('setb').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.close) return show('set', false); if (d.travel) { if (app.busy || app.world.mode !== 'play') return; show('set', false); save.door = true; app.home.guide?.done(); return app.travel(save.world === 'glow' ? 'hub' : 'glow'); } if (d.story) { show('set', false); return app.story(); } if (d.age) { save.age = +d.age; save.roads = [0, 0, 0]; save.mathLevel = [1, 0, 0]; } if (d.snd) setSound(d.snd === '1'); if (d.reset) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to erase'; return; } reset(); location.reload(); return; } store(); sfx('tap'); ui.settings(); });
+  $('setb').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.close) return show('set', false); if (d.travel) { if (app.busy || app.world.mode !== 'play') return; show('set', false); save.door = true; app.home.guide?.done(); return app.travel(save.world === 'glow' ? 'hub' : 'glow'); } if (d.story) { show('set', false); return app.story(); } if (d.age) { save.age = +d.age; save.roads = [0, 0, 0]; save.mathLevel = [1, 1, 1]; } if (d.snd) setSound(d.snd === '1'); if (d.reset) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to erase'; return; } reset(); location.reload(); return; } store(); sfx('tap'); ui.settings(); });
   $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.k; app.mango.wear(save); app.dragon.wear(save.pet); sfx('tap'); ui.drawShop(); } });
   $('items').addEventListener('click', e => {
     const b = e.target.closest('.item'); if (!b) return; const id = b.dataset.id, r = buy(save, id), it = ITEMS.find(i => i.id === id), left = $('items').scrollLeft;
