@@ -44,6 +44,11 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 #say{left:50%;bottom:calc(120px + var(--sb));transform:translateX(-50%);max-width:min(88vw,560px);width:max-content;background:#fff;border-radius:24px;padding:12px 24px;font-size:clamp(21px,4.4vmin,28px);line-height:1.2;text-align:center;text-wrap:balance;box-shadow:0 6px 0 rgba(20,34,79,.22);transition:opacity .25s,transform .3s cubic-bezier(.3,1.5,.5,1)}
 body.ingame #say{bottom:calc(26px + var(--sb))}
 @media(max-width:500px){#dots{left:calc(80px + var(--sl));right:calc(120px + var(--sr));transform:none;justify-content:center;gap:5px;top:calc(32px + var(--st))}#dots i{width:12px;height:12px;flex:none}}
+#skip{right:calc(14px + var(--sr));top:calc(12px + var(--st));padding:0 22px;font-size:22px;z-index:2}
+body::before,body::after{content:"";position:fixed;left:0;right:0;height:8vh;background:#0b1230;transition:transform .5s;pointer-events:none}body::before{top:0;transform:translateY(-101%)}body::after{bottom:0;transform:translateY(101%)}body.cine::before,body.cine::after{transform:none}
+body.cine #say{bottom:calc(8vh + 22px + var(--sb))}
+#hand{left:0;top:0;width:0;height:0}#hand svg{position:absolute;left:-30px;top:-2px;width:76px;height:95px;filter:drop-shadow(0 6px 0 rgba(20,34,79,.3));animation:tap 1.1s infinite}#hand i{position:absolute;left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;border:6px solid #fff;animation:ring 1.1s infinite}
+@keyframes tap{0%,100%{transform:translate(12px,20px) rotate(-14deg)}45%{transform:translate(0,2px) rotate(-14deg) scale(.94)}}@keyframes ring{0%,40%{transform:scale(.3);opacity:0}45%{opacity:1}100%{transform:scale(1.5);opacity:0}}
 #say.off{opacity:0;transform:translate(-50%,24px) scale(.9)}
 #title{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(6vh + var(--st)) 16px calc(6vh + var(--sb))}
 h1{font-weight:400;text-align:center;line-height:.8;color:#fff;paint-order:stroke fill;-webkit-text-stroke:.16em var(--ink);filter:drop-shadow(0 8px 0 rgba(12,20,60,.45))}
@@ -102,6 +107,8 @@ h1 small{display:block;font-size:min(10.4vw,8vh,68px);margin-top:.18em;-webkit-t
   <div id="dots" class="abs" hidden></div>
   <div id="q" class="abs" role="status" hidden></div>
   <div id="cta" class="abs" hidden></div>
+  <div id="hand" class="abs" aria-hidden="true" hidden><i></i><svg viewBox="0 0 64 80"><path d="M24 44V11a7 7 0 0114 0v23c2-4 10-3 11 3 3-3 10-1 10 5v14c0 12-9 21-21 21h-3c-8 0-13-4-17-11L6 49c-4-7 4-12 9-7z" fill="#fff" stroke="#14224f" stroke-width="5" stroke-linejoin="round"/></svg></div>
+  <button id="skip" class="abs pill" hidden>Skip</button>
   <div id="say" class="abs off" role="status"></div>
   <div id="title" class="abs" hidden><h1><span>Mango</span><small>and the Sky Egg</small></h1><button class="big" id="play">Play</button></div>
   <div id="age" class="abs sheet" hidden><div class="card"><h2>How old are you?</h2><div class="row" id="ages" style="flex-wrap:nowrap"></div></div></div>

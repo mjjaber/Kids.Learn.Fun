@@ -6,6 +6,7 @@ import { Run } from './run.js';
 import { Bay } from './bay.js';
 import { Build } from './build.js';
 import { Feed, Pads, Catch, Pairs } from './minis.js';
+import { story } from './intro.js';
 import { makeUI } from './ui.js';
 import { ITEMS } from './logic.js';
 import { save, store } from './save.js';
@@ -26,9 +27,10 @@ async function boot() {
 }
 const warm = async s => { try { await app.engine.renderer.compileAsync(s, app.engine.camera); } catch { /* compile on first draw instead */ } };
 
-app.begin = () => { loadVoice(); const h = app.world; h.mode = 'play'; app.ui.hud(true); app.mango.play('wave', 1.8); app.ui.say(save.lights.length || save.hatched ? 'Welcome back!' : 'Help me wake the egg! Win three lights.'); };
+app.begin = () => { loadVoice(); if (!save.intro) return story(app); const h = app.world; h.mode = 'play'; app.ui.hud(true); app.mango.play('wave', 1.8); app.ui.say(save.lights.length || save.hatched ? 'Welcome back!' : 'Help me wake the egg! Win three lights.'); };
 app.road = 0;
-app.open = k => { if (k === 'shop') app.ui.shop(true); else if (k === 'math' && save.roads[0]) app.ui.roads(); else { if (k === 'math') app.road = 0; app.go(k); } };
+app.story = () => story(app);
+app.open = k => { if (k !== 'shop') app.worlds.hub.guide?.done(); if (k === 'shop') app.ui.shop(true); else if (k === 'math' && save.roads[0]) app.ui.roads(); else { if (k === 'math') app.road = 0; app.go(k); } };
 app.go = async (k, from, again) => {
   if (app.busy) { if (k !== app.key) app.queued = [k, from, again]; return; } app.busy = true; app.ui.hud(false); sfx('whoosh'); const f = app.engine.fx; aim();
   await tween(.55, t => { f.iris = 1 - t; }); app.hold = true; app.world.exit?.();

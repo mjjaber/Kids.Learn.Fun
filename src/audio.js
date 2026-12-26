@@ -59,6 +59,7 @@ async function clip(text) {
   if (clips.has(text)) return clips.get(text);
   for (const name of ['core', 'age' + save.age]) { const p = await load(name), at = p?.at[text]; if (!at) continue; const b = await ac.decodeAudioData(p.data.slice(at[0], at[0] + at[1])); if (clips.size > 60) clips.delete(clips.keys().next().value); clips.set(text, b); return b; }
 }
+export const talking = () => !!now || !!window.speechSynthesis?.speaking;
 export const hush = () => { turn++; try { now?.stop(); } catch { /* already over */ } now = null; window.speechSynthesis?.cancel(); };
 export async function speak(text) {
   if (!save.sound || !text) return; hush(); const me = turn; let b; try { b = ac && await clip(text); } catch { b = null; } if (me !== turn || !save.sound) return;

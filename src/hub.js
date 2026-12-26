@@ -192,7 +192,7 @@ export class Hub {
   enter(from) {
     const { app } = this, m = app.mango; this.scene.add(m.root, app.fx.points); m.root.scale.setScalar(1);
     if (from && PLACES[from]) { const p = PLACES[from]; this.pos.set(p.x - Math.sign(p.x) * .7, 0, p.z + 3.2); this.face = 0; }
-    this.v.set(0, 0, 0); this.target = null; this.goal = null; this.near = null; this.snap = true; app.engine.fx.tilt = app.engine.low ? 0 : 1; app.engine.fx.bloom = .6;
+    this.v.set(0, 0, 0); this.target = null; this.goal = null; this.guide?.done(); this.near = null; this.snap = true; app.engine.fx.tilt = app.engine.low ? 0 : 1; app.engine.fx.bloom = .6;
     for (const l of this.lamps) { l.on = save.lights.includes(l.k) && l.k !== app.newLight ? 1 : 0; }
     this.egg.visible = !save.hatched; if (save.hatched && !app.newLight) { this.scene.add(app.dragon.root); app.dragon.p.copy(this.pos).add(V3(1, 2, 0)); }
     if (app.newLight) this.deliver(app.newLight);
@@ -205,7 +205,7 @@ export class Hub {
     await tween(1.5, t => { const q = a.clone().lerp(b, t); q.y += sin(t * PI) * 3; for (let i = 0; i < 3; i++) app.fx.emit(q.x, q.y, q.z, { v: .5, color: i ? p.c : p.c2, size: .8, life: .7, k: 2 }); });
     sfx('win'); app.fx.burst(b, 50, { colors: [p.c, p.c2], v: 5, size: .45, life: 1.2, kind: 2, k: 2 }); tween(.6, t => { l.on = t; }); app.mango.play('yay', 1.4);
     const n = save.lights.length; await wait(1.4);
-    if (!save.hatched && n < 3) { app.ui.say(n === 1 ? 'The egg is glowing! Two more lights.' : 'It is moving! One more light.'); if (n === 2) tween(1.2, t => { this.egg.rotation.z = sin(t * 30) * .08 * (1 - t); }); await wait(2.4); }
+    if (!save.hatched && n < 3) { app.ui.say(n === 1 ? 'The egg is glowing! Two more lights.' : 'It is moving! One more light.'); if (n === 2) tween(1.2, t => { this.egg.rotation.z = sin(t * 30) * .08 * (1 - t); }); await wait(2.6); app.ui.say('Follow the arrows to a new door!'); }
     else if (!save.hatched) await this.hatch();
     else if (n >= ORDER.length && !save.grown) await this.grow();
     else { app.ui.say('A new light! Your dragon feels stronger.'); await wait(2.4); }
@@ -221,6 +221,7 @@ export class Hub {
   // All seven lights: the dragon grows up.
   async grow() { const { app } = this, d = app.dragon.root; this.scene.add(d); this.show = 1; app.ui.say('All the lights are shining! Look at your dragon!'); this.shot = { at: V3(0, 2.2, -1.5), from: V3(0, 2.8, app.engine.portrait ? 8.5 : 6) }; await wait(1.8); sfx('win'); save.grown = true; store(); app.dragonK = 1.45; app.fx.confetti(V3(0, 3, 0), 200); app.fx.burst(V3(0, 2.6, .6), 80, { colors: [0xffd23f, 0xff7ab8, 0x5ff2ff], v: 7, size: .7, kind: 2, life: 1.6, k: 2 }); await tween(1.2, t => d.scale.setScalar(1 + .45 * ease.back(t))); await wait(2.4); this.show = 0; }
   goTo(k) { const p = PLACES[k], d = V3(-Math.sign(p.x) * .7, 0, 2.9); this.walk(V3(p.x + d.x, 0, p.z + d.z)); this.goal = k; this.dest = this.target?.clone(); this.mk = 1; sfx('tap'); if (this.near === k && this.pos.distanceTo(this.target) < 1.2) { this.goal = null; this.target = null; this.app.open(k); } }
+  ground(x, z) { return height(x, z); }
   inside(x, z) { return Math.hypot(x, z) < edge(Math.atan2(z, x)) - 2; }
   walk(to) { this.route = findPath(this.pos, to, this.solids, this.inside).map(p => V3(p.x, 0, p.z)); this.target = this.route.at(-1) ?? null; }
   pointer(type, ray) {
@@ -241,11 +242,11 @@ export class Hub {
     if (real > 3 && Math.random() < dt * 14) app.fx.emit(P.x, P.y + .1, P.z, { v: .6, vy: .8, color: 0xd9f27a, size: .22, life: .5, k: .8 });
     // nearest place
     let near = null; if (this.mode === 'play') for (const [k, p] of Object.entries(PLACES)) if (Math.hypot(P.x - p.x, P.z - p.z) < 3.4) near = k; if (near !== this.near) { this.near = near; if (near) { const p = PLACES[near]; if (!this.goal) app.ui.cta(near === 'shop' ? 'Open shop' : p.label, p.c, () => app.open(near)); if (!this.goal) speak(p.say); } else if (this.mode === 'play') app.ui.cta(null); }
-    const nx0 = this.next; for (const [k, b] of Object.entries(this.badges)) { b.position.y = (k === 'shop' ? 4 : 4.15) + sin(t * 2 + b.id) * .12; const q = this.near === k || (nx0 === k) ? 1.85 : 1.35; b.scale.setScalar(damp(b.scale.x, q, 8, dt)); b.visible = this.mode !== 'title'; }
+    const nx0 = this.next; for (const [k, b] of Object.entries(this.badges)) { b.position.y = (k === 'shop' ? 4 : 4.15) + sin(t * 2 + b.id) * .12; const q = this.near === k || (nx0 === k) ? 1.85 : 1.35; b.scale.setScalar(damp(b.scale.x, q, 8, dt)); b.visible = this.mode !== 'title' && this.noBadge !== k; }
     for (const c of this.coins) { if (c.t > 0) { c.t -= dt; c.c.visible = c.t <= 0; continue; } c.c.rotation.y = t * 2.5; c.c.position.y = c.y + sin(t * 2 + c.c.id) * .08; if (Math.hypot(P.x - c.c.position.x, P.z - c.c.position.z) < .95 && this.mode === 'play') { c.t = 90; c.c.visible = false; app.earn(3, c.c.position); } }
-    const nx = this.next = ORDER.find(k => !save.lights.includes(k)); this.arrow.visible = !!nx && this.mode === 'play' && this.near !== nx; if (nx) { const p = PLACES[nx]; this.arrow.position.set(p.x, height(p.x, p.z) + 5.75 + abs(sin(t * 3.2)) * .5, p.z); this.arrow.rotation.y = t * 1.5; }
+    const nx = this.next = ORDER.find(k => !save.lights.includes(k)); this.arrow.visible = !!nx && this.mode === 'play' && this.near !== nx && !this.guide; if (nx) { const p = PLACES[nx]; this.arrow.position.set(p.x, height(p.x, p.z) + 5.75 + abs(sin(t * 3.2)) * .5, p.z); this.arrow.rotation.y = t * 1.5; }
     // standing still? arrows on the ground point to the next game
-    this.still = this.mode === 'play' && real < .4 && !this.near ? (this.still || 0) + dt : 0; if (nx && this.still > 1 && (this.trailT = (this.trailT || 0) - dt) < 0) { this.trailT = 1; const p = PLACES[nx]; this.way = [{ x: P.x, z: P.z }, ...findPath(P, { x: p.x, z: p.z + 2.9 }, this.solids, this.inside)]; }
+    this.still = this.mode === 'play' && real < .4 && !this.near && this.guide?.step !== 'walk' && this.guide?.step !== 'cheer' ? (this.still || 0) + dt : 0; if (nx && this.still > 1 && (this.trailT = (this.trailT || 0) - dt) < 0) { this.trailT = 1; const p = PLACES[nx]; this.way = [{ x: P.x, z: P.z }, ...findPath(P, { x: p.x, z: p.z + 2.9 }, this.solids, this.inside)]; }
     this.trail.forEach((m, i) => { const w = this.way, on = nx && this.still > 1 && w?.length > 1; m.material.opacity = damp(m.material.opacity, on ? .35 + .65 * Math.max(0, sin(t * 5 - i * .9)) : 0, 8, dt); m.visible = m.material.opacity > .02; if (!on) return; let d = 1.7 + i * .8, k = 1; while (k < w.length - 1 && d > Math.hypot(w[k].x - w[k - 1].x, w[k].z - w[k - 1].z)) d -= Math.hypot(w[k].x - w[k - 1].x, w[k].z - w[k++ - 1].z); const dx = w[k].x - w[k - 1].x, dz = w[k].z - w[k - 1].z, l = Math.hypot(dx, dz) || 1, x = w[k - 1].x + dx / l * d, z = w[k - 1].z + dz / l * d; m.position.set(x, height(x, z) + .5, z); m.rotation.y = Math.atan2(-dx, -dz); });
     for (const c of this.chests) { c.t -= dt; if (this.mode === 'play' && c.t <= 0 && Math.hypot(P.x - c.x, P.z - c.z) < 1.75) { c.t = 240; sfx('buy'); const q = c.g.position.clone(); q.y += 1; app.earn(15, q); app.fx.burst(q, 34, { colors: [0xffd23f, 0xfff0b0], v: 4, vy: 4, g: -7, size: .4, life: 1.1 }); m.play('yay', 1); app.ui.say('You found treasure!'); } c.open = damp(c.open, c.t > 0 ? 1 : 0, 7, dt); c.lid.rotation.x = -c.open * 1.9; if (c.t <= 0 && Math.random() < dt * 2) app.fx.emit(c.x + rnd(-.6, .6), c.g.position.y + 1, c.z, { v: .2, vy: .7, color: 0xffd23f, size: .3, life: 1, kind: 2 }); }
     this.grass.userData.at.set(P.x * .95, P.z - 9);
@@ -256,11 +257,12 @@ export class Hub {
     this.far.forEach((f, i) => { f.position.y += sin(t * .4 + i) * dt * .12; });
     if (Math.random() < dt * 1.5) app.fx.emit(P.x + rnd(-9, 9), P.y + rnd(.3, 3), P.z + rnd(-10, 5), { v: .25, vy: .2, color: 0xffe9a0, size: .13, life: 3, drag: .2, k: 1.3 });
     this.mk = Math.max(0, (this.mk || 0) - dt * 1.4); this.marker.scale.setScalar(1 + (1 - this.mk) * .9); this.marker.material.opacity = this.held ? .9 : this.mk; if (this.target) this.marker.position.set(this.target.x, height(this.target.x, this.target.z) + .12, this.target.z); this.marker.visible = this.marker.material.opacity > .02 && Math.hypot(this.marker.position.x, this.marker.position.z) < R + 1;
-    if (save.hatched) app.dragon.update(dt, this.show ? V3(0, 2.6, .6) : this.mode === 'title' ? V3(P.x - 1.5, P.y + 1.6, P.z - .3) : V3(P.x - sin(this.face) * 1 + 1.45, P.y + 1.9, P.z - cos(this.face) * 1), this.show || real < .5 ? 0 : this.face);
+    if (this.dream) app.dragon.update(dt, this.dream, 0); else if (save.hatched && !this.story) app.dragon.update(dt, this.show ? V3(0, 2.6, .6) : this.mode === 'title' ? V3(P.x - 1.5, P.y + 1.6, P.z - .3) : V3(P.x - sin(this.face) * 1 + 1.45, P.y + 1.9, P.z - cos(this.face) * 1), this.show || real < .5 ? 0 : this.face);
+    this.guide?.update(dt);
     // camera
     const pt = app.engine.portrait; let at, from, fov = pt ? 62 : 46;
     if (this.mode === 'title') { at = V3(pt ? 0 : 1.2, pt ? 1.7 : 1.45, 6.2); from = V3(pt ? sin(t * .25) * .5 : -1.1 + sin(t * .25) * .4, pt ? 1.75 : 1.5, pt ? 12.9 : 11.6); fov = pt ? 50 : 40; }
-    else if (this.mode === 'scene') { at = this.shot.at; from = this.shot.from; }
+    else if (this.mode === 'scene') { at = this.shot.at; from = this.shot.from; fov = this.shot.fov ?? fov; }
     else if (this.mode === 'shop') { const sx = app.engine.h <= 480 ? 2.3 : 0; at = V3(P.x + sx, P.y + (pt ? .1 : sx ? 1.2 : .55), P.z); from = V3(P.x + sx, P.y + 1.9, P.z + (pt ? 7.6 : 6.6)); fov = 42; }
     else { const cl = this.near ? .8 : 1; at = V3(P.x * .92, P.y + 1.5, P.z - 1.7); from = V3(P.x * .86, P.y + (pt ? 7.4 : 4.9) * cl, P.z + (pt ? 13.4 : 10.6) * cl); }
     const k = this.snap ? 1 : 1 - Math.exp(-(this.mode === 'play' ? 5 : 2.6) * dt); this.cam.lerp(from, k); this.camAt.lerp(at, k); cam.position.copy(this.cam); cam.lookAt(this.camAt); if (abs(cam.fov - fov) > .05) { cam.fov = this.snap ? fov : damp(cam.fov, fov, 3, dt); cam.updateProjectionMatrix(); } this.snap = false; this.sun.follow(V3(P.x * .7, 0, P.z - 4));

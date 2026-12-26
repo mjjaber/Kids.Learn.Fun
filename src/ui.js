@@ -28,6 +28,10 @@ export function makeUI(app) {
   $('ages').innerHTML = AGES.map((a, i) => `<button class="age" style="--c:${['#ff7a2f', '#12a8ff', '#8b5cff'][i]}" data-i="${i}">${a}</button>`).join('');
   $('ages').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; save.age = +b.dataset.i; save.mathLevel = [1, 0, 0]; store(); sfx('good'); show('age', false); app.begin(); });
   const ui = {
+    // Story mode: film bars and a skip button.
+    cine(on, skip) { document.body.classList.toggle('cine', on); show('skip', on); if (on) $('skip').onclick = () => { sfx('tap'); $('say').classList.add('off'); skip(); }; },
+    // A hand that taps on a spot in the world.
+    hand(p, cam) { show('hand', !!p); if (!p) return; const q = p.clone().project(cam), cl = (v, m) => Math.max(m, Math.min(1 - m, v)); $('hand').style.transform = `translate(${cl(q.x * .5 + .5, .08) * innerWidth}px,${cl(.5 - q.y * .5, .1) * innerHeight}px)`; },
     title() { show('title'); }, loaded() { $('load').style.opacity = 0; setTimeout(() => show('load', false), 500); }, fail(t) { $('lt').textContent = t; },
     age() { show('age'); speak('How old are you?'); },
     hud(on, game) { document.body.classList.toggle('ingame', !!game); show('purse', on); show('home', on && !!game); show('gear', on && !game); if (!on || !game) { show('dots', false); show('q', false); } if (!on) ui.cta(null); ui.coins(); },
@@ -49,10 +53,10 @@ export function makeUI(app) {
     },
     settings() {
       const pc = ([a, b]) => b ? `${a} of ${b} first try` : 'Not played yet', s = save.stats, add = (...k) => k.reduce((a, n) => [a[0] + s[n][0], a[1] + s[n][1]], [0, 0]), opt = (k, v, l, on) => `<button data-${k}="${v}" class="${on ? 'on' : ''}">${l}</button>`;
-      $('setb').innerHTML = `<div class="line">Age<div>${AGES.map((a, i) => opt('age', i, a, save.age === i)).join('')}</div></div><div class="line">Sound<div>${opt('snd', 1, 'On', save.sound)}${opt('snd', 0, 'Off', !save.sound)}</div></div><div class="line">Math<span>${pc(add('math', 'feed', 'pads'))}</span></div><div class="line">English<span>${pc(add('words', 'catch', 'pairs'))}</span></div><div class="line">Toys<span>${s.build[1] ? s.build[1] + ' built' : 'Not played yet'}</span></div><div class="line">Start over<div><button data-reset="1">Reset</button></div></div><br><button class="big" data-close="1" style="margin:auto">Back to game</button>`; show('set');
+      $('setb').innerHTML = `<div class="line">Age<div>${AGES.map((a, i) => opt('age', i, a, save.age === i)).join('')}</div></div><div class="line">Sound<div>${opt('snd', 1, 'On', save.sound)}${opt('snd', 0, 'Off', !save.sound)}</div></div><div class="line">Math<span>${pc(add('math', 'feed', 'pads'))}</span></div><div class="line">English<span>${pc(add('words', 'catch', 'pairs'))}</span></div><div class="line">Toys<span>${s.build[1] ? s.build[1] + ' built' : 'Not played yet'}</span></div><div class="line">Story<div><button data-story="1">Watch again</button></div></div><div class="line">Start over<div><button data-reset="1">Reset</button></div></div><br><button class="big" data-close="1" style="margin:auto">Back to game</button>`; show('set');
     },
   };
-  $('setb').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.close) return show('set', false); if (d.age) { save.age = +d.age; save.roads = [0, 0, 0]; save.mathLevel = [1, 0, 0]; } if (d.snd) setSound(d.snd === '1'); if (d.reset) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to erase'; return; } reset(); location.reload(); return; } store(); sfx('tap'); ui.settings(); });
+  $('setb').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.close) return show('set', false); if (d.story) { show('set', false); return app.story(); } if (d.age) { save.age = +d.age; save.roads = [0, 0, 0]; save.mathLevel = [1, 0, 0]; } if (d.snd) setSound(d.snd === '1'); if (d.reset) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to erase'; return; } reset(); location.reload(); return; } store(); sfx('tap'); ui.settings(); });
   $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.k; app.mango.wear(save); app.dragon.wear(save.pet); sfx('tap'); ui.drawShop(); } });
   $('items').addEventListener('click', e => {
     const b = e.target.closest('.item'); if (!b) return; const id = b.dataset.id, r = buy(save, id), it = ITEMS.find(i => i.id === id), left = $('items').scrollLeft;

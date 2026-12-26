@@ -21,6 +21,12 @@ follows you around. Win all seven lights and it grows up.
 | Toy Builder | Shapes / space | Drag shapes into an outline; the finished toy comes alive |
 | Hat Shop | Saving and spending | Coins buy hats, fur and dragon colours, from 150 to 5000 coins |
 
+## How it starts
+A half-minute story, told by Mango: the island, the egg with a dragon dreaming inside, the
+magic doors, and a light flying home after a win. Then a pointing hand teaches two things by
+doing them: tap the ground to walk, tap a door to play. It can be skipped, and watched again
+from the settings.
+
 ## Rules the design follows
 1. **One finger.** Every world works with tap or drag. No virtual joystick.
 2. **One job on screen.** Never more than one question and one big button.

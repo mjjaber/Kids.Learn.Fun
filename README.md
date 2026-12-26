@@ -23,6 +23,7 @@ Touch the ground to run there. Everything else is a tap. Arrow keys work on a co
 |---|---|
 | `src/logic.js` | Questions, word lists, toy shapes, shop prices. **Edit content here.** |
 | `src/hub.js` | The island, portals, egg and hatching |
+| `src/intro.js` | The opening story and the hands-on lesson after it |
 | `src/run.js`, `src/bay.js`, `src/build.js` | The math, spelling and toy worlds |
 | `src/minis.js` | Hungry Monster, Lily Hop, Letter Catch, Word Pairs |
 | `src/path.js` | How Mango walks around things |
