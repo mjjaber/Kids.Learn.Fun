@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeQuestion, makeLetters, WORDS, makeFeed, makeHops, makeCatch, TOYS, outline, buy } from '../src/logic.js';
+import { makeQuestion, makeLetters, WORDS, makeFeed, makeHops, makeCatch, TOYS, outline, buy, makeClock, makePizza, makeTrain, makeFlip, makeTune, SENTENCES, OPPOSITES, TUNES } from '../src/logic.js';
 import { findPath, clearLine, isFree } from '../src/path.js';
 
 test('every math question has one right answer among three different options', () => {
@@ -25,7 +25,7 @@ test('toy pieces fit on the board and do not cover each other', () => {
     for (const [k, n] of Object.entries(over)) { const [a, b] = k.split(',').map(Number); assert.ok(n / Math.min(area[a], area[b]) < .06, `${t.name}: pieces ${k} overlap ${(100 * n / Math.min(area[a], area[b])).toFixed(0)}%`); }
   });
 });
-test('Mango can walk around the egg, and to any spot, without touching a solid', () => {
+test('Mango can walk around the magic door, and to any spot, without touching a solid', () => {
   const inside = (x, z) => Math.hypot(x, z) < 16, solids = [{ x: 0, z: -1.5, r: 1.9 }, { x: -9.3, z: 6.2, r: 3 }, { x: 0, z: -3.6, r: .5 }, { x: 2.3, z: -.8, r: .5 }, { x: -2.3, z: -.8, r: .5 }];
   let blocked = 0; const pt = () => ({ x: Math.random() * 30 - 15, z: Math.random() * 30 - 15 }), check = (a, b) => { const p = findPath(a, b, solids, inside); assert.ok(p.length); let at = a; for (const q of p) { assert.ok(clearLine(at, q, solids, inside, .5)); at = q; } if (p.length > 1) blocked++; return at; };
   const e = check({ x: 0, z: 7 }, { x: 0, z: -8.8 }); assert.ok(Math.hypot(e.x, e.z + 8.8) < .01); assert.equal(blocked, 1);
@@ -43,6 +43,18 @@ test('shop never lets coins go below zero or charges twice', () => {
   assert.equal(buy(s, 'crown'), 'poor'); assert.equal(s.coins, 155);
   assert.equal(buy(s, 'propeller'), 'bought'); assert.equal(s.coins, 5);
   assert.equal(buy(s, 'propeller'), 'worn'); assert.equal(s.coins, 5);
+});
+test('prizes can only be worn once they are won', () => {
+  const s = { coins: 9999, owned: [], fur: 'mango' }; assert.equal(buy(s, 'glow'), 'locked'); assert.equal(s.fur, 'mango'); assert.equal(s.coins, 9999); s.owned.push('glow'); assert.equal(buy(s, 'glow'), 'worn');
+});
+test('Glow Land games always have an answer', () => {
+  for (let age = 0; age < 3; age++) for (let i = 0; i < 3000; i++) {
+    const r = i % 5, c = makeClock(age, r, 4); assert.ok(c.h >= 1 && c.h <= 12 && c.h !== 4 && c.m % 5 === 0 && c.m < 60); assert.ok(!c.say.includes('undefined'), JSON.stringify(c)); assert.ok(age || c.m === 0); assert.ok(age !== 1 || c.m % 15 === 0);
+    const p = makePizza(age, r); assert.ok(Number.isInteger(p.need) && p.need > 0 && p.need < p.n, JSON.stringify(p)); assert.ok(!p.say.includes('undefined')); if (p.q) assert.ok(Math.abs(p.need / p.n - p.p / p.q) < 1e-9);
+    const t = makeTrain(age, SENTENCES[age][i % SENTENCES[age].length]), left = [...t.mix]; for (const w of t.words) { const k = left.indexOf(w); assert.ok(k >= 0); left.splice(k, 1); } assert.ok(left.length === (age ? 1 : 0) && !t.words.includes(left[0])); assert.equal(new Set(t.words.map(w => w.toLowerCase())).size, t.words.length);
+    const f = makeFlip(age, OPPOSITES[age][i % OPPOSITES[age].length]); assert.ok(f.options.includes(f.answer) && !f.options.includes(f.show)); assert.equal(new Set(f.options).size, age ? 3 : 2);
+    const m = makeTune(age); assert.equal(m.length, TUNES[age].len[4]); assert.ok(m.every((n, j) => n >= 0 && n < TUNES[age].keys && n !== m[j - 1]));
+  }
 });
 test('every spoken line has a recording', async () => {
   const { voiceLines } = await import('../tools/voice-lines.mjs'), { readFileSync } = await import('node:fs'), lines = voiceLines();

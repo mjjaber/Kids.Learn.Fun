@@ -33,7 +33,7 @@ export class Bay {
   }
   dims() { const pt = this.app.engine.portrait, cam = this.app.engine.camera, d = pt ? 15 : 12.5, H = 2 * Math.tan(25 * PI / 180) * d; return { pt, d, H, W: H * cam.aspect }; }
   enter() {
-    const { app } = this; this.scene.add(app.mango.root, app.fx.points); if (save.hatched) this.scene.add(app.dragon.root); app.engine.fx.tilt = app.engine.low ? 0 : .5; app.engine.fx.bloom = 1.05; this.words = pickWords(save.age, 4); this.wi = -1; this.miss = 0; this.t = 0; app.ui.progress(0, 4); app.ui.question(null); app.ui.say('Pop the bubbles to spell it!'); this.busy = true; this.clearWord(); wait(1.6).then(() => app.world === this && this.next());
+    const { app } = this; this.scene.add(app.mango.root, app.fx.points); this.scene.add(app.dragon.root); app.engine.fx.tilt = app.engine.low ? 0 : .5; app.engine.fx.bloom = 1.05; this.words = pickWords(save.age, 4); this.wi = -1; this.miss = 0; this.t = 0; app.ui.progress(0, 4); app.ui.question(null); app.ui.say('Pop the bubbles to spell it!'); this.busy = true; this.clearWord(); wait(1.6).then(() => app.world === this && this.next());
   }
   clearWord() { this.slots.clear(); this.letters.clear(); if (this.thing) this.stage.remove(this.thing); this.thing = null; this.items = []; }
   next() {
@@ -66,7 +66,7 @@ export class Bay {
     for (const b of this.items) { const g = b.g; if (b.state === 'float') { const p = this.spot(b.i, this.items.length); b.wob = Math.max(0, b.wob - dt * 1.6); p.x += sin(t * 1.1 + b.p) * .1 + sin(b.wob * 28) * b.wob * .28; p.y += sin(t * 1.5 + b.p * 2) * .13; g.position.lerp(p, 1 - Math.exp(-3.5 * dt)); const hint = this.wrong >= 2 && b.ch === this.word[this.at]; g.scale.setScalar(damp(g.scale.x, (pt ? Math.min(1, W / 6.6) : 1) * (hint ? 1.16 + sin(t * 7) * .09 : 1), 9, dt)); g.children[1].material.opacity = 1; } else if (b.state === 'set') { g.position.copy(this.slotPos(b.slot)); g.position.z += .15; g.position.y += this.busy ? abs(sin(t * 5 - b.slot * .5)) * .22 : 0; } else if (b.state === 'gone') { g.position.y -= -dt * (2 + b.v); g.position.x += sin(t * 3 + b.p) * dt; g.scale.multiplyScalar(1 - dt * .7); } }
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), one = V3(1, 1, 1); for (const s of this.schools) { const a = t * .16 * (s.i % 2 ? -1 : 1) + s.i * 2.2, c = V3(cos(a) * (10 + s.i * 2), 1.6 + s.i * 1.1 + sin(t * .5 + s.i), -9 + sin(a) * 5), h = Math.atan2(-cos(a) * 5, -sin(a) * (10 + s.i * 2)) * 1 + (s.i % 2 ? PI : 0); s.o.forEach((o, i) => { q.setFromEuler(new THREE.Euler(0, h + sin(t * 9 + i) * .16, sin(t + i) * .1)); M.compose(c.clone().add(o).add(V3(sin(t * .8 + i) * .3, sin(t * 1.1 + i * 2) * .25, 0)), q, one); s.a.setMatrixAt(i, M); s.b.setMatrixAt(i, M); }); s.a.instanceMatrix.needsUpdate = s.b.instanceMatrix.needsUpdate = true; }
     if (Math.random() < dt * 2) app.fx.emit(rnd(-9, 9), -5, rnd(-8, 2), { v: .15, vy: rnd(1, 2.4), color: 0xbff4ff, size: .2, life: 5, drag: 0, k: .8 });
-    if (save.hatched) app.dragon.update(dt, pt ? V3(W * .36, sy + 2.2, -1.5) : V3(W * .3, sy + .8, 0), -.4); this.sun.follow(V3(0, 0, -3));
+    app.dragon.update(dt, pt ? V3(W * .36, sy + 2.2, -1.5) : V3(W * .3, sy + .8, 0), -.4); this.sun.follow(V3(0, 0, -3));
   }
   exit() { this.app.mango.look.set(0, 0, 0); this.app.mango.root.scale.setScalar(1); this.clearWord(); }
 }

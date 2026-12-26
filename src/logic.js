@@ -110,15 +110,61 @@ export const pickToys = (age, n = 3, r = Math.random) => shuffle(TOYS[age], r).s
 
 /* ---------- shop ---------- */
 // A good game earns about 40 to 60 coins, so prices run from a few games to a long-term dream.
-const item = (kind, id, name, price) => ({ kind, id, name, price });
+/* ---------- Glow Land: five harder games ---------- */
+const HOURS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], MINS = { 5: 'oh five', 10: 'ten', 20: 'twenty', 25: 'twenty-five', 35: 'thirty-five', 40: 'forty', 50: 'fifty', 55: 'fifty-five' };
+export const clockText = (h, m) => { const s = m === 0 ? `${HOURS[h]} o'clock` : m === 15 ? `quarter past ${HOURS[h]}` : m === 30 ? `half past ${HOURS[h]}` : m === 45 ? `quarter to ${HOURS[h % 12 + 1]}` : `${HOURS[h]} ${MINS[m]}`; return s[0].toUpperCase() + s.slice(1); };
+/** Clock Tower: whole hours, then quarters, then every five minutes. */
+export function makeClock(age, round, last, r = Math.random) {
+  let h; do h = 1 + (r() * 12 | 0); while (h === last);
+  const m = age === 0 ? 0 : age === 1 ? [0, 30, 30, 15, 45][round] : [30, 45, 5, 5, 5][round] === 5 ? 5 * (1 + (r() * 11 | 0)) : [30, 45][round]; return { h, m, say: clockText(h, m) };
+}
+const FRAC = { '1/2': 'half', '1/3': 'one third', '2/3': 'two thirds', '1/4': 'one quarter', '3/4': 'three quarters', '1/5': 'one fifth', '2/5': 'two fifths', '3/5': 'three fifths', '1/6': 'one sixth', '5/6': 'five sixths', '3/8': 'three eighths', '5/8': 'five eighths' };
+/** Pizza Party: count slices, then fractions, then fractions of a pizza cut smaller. */
+export const PIZZAS = [
+  [['n', 6], ['n', 6], ['n', 8], ['1/2', 4], ['1/2', 2], ['1/2', 6]],
+  [['1/2', 2], ['1/4', 4], ['3/4', 4], ['1/3', 3], ['2/3', 3], ['1/2', 4], ['1/2', 6], ['1/2', 8]],
+  [['3/4', 4], ['2/3', 3], ['3/8', 8], ['5/6', 6], ['2/5', 5], ['1/4', 8], ['3/4', 8], ['2/3', 6], ['1/3', 6], ['1/2', 10], ['3/5', 5]],
+];
+const PRANGE = [[[0, 1], [0, 2], [2, 3], [3, 5], [3, 6]], [[0, 1], [1, 3], [2, 5], [3, 5], [5, 8]], [[0, 2], [2, 5], [2, 5], [5, 9], [6, 11]]];
+export function makePizza(age, round, r = Math.random) {
+  const [a, b] = PRANGE[age][round], [f, n] = PIZZAS[age][a + (r() * (b - a) | 0)];
+  if (f === 'n') { const need = 2 + (r() * (n - 3) | 0); return { n, need, text: String(need), say: `${need} slices, please!` }; }
+  const [p, q] = f.split('/').map(Number), w = FRAC[f]; return { n, need: n * p / q, p, q, text: f, say: `${w[0].toUpperCase() + w.slice(1)} of the pizza, please!` };
+}
+export const SENTENCES = [
+  ['I can run', 'We like cake', 'You can jump', 'The dog is big', 'I see a bird', 'My hat is red', 'The sun is hot', 'We play a game'],
+  ['The frog can jump high', 'We play in the park', 'She has a blue ball', 'My dog can run fast', 'I want a big cookie', 'Birds fly in the sky', 'He rides a red bike', 'The bear is very sleepy'],
+  ['The brave knight climbed a tall mountain', 'My sister baked some cookies for us', 'A tiny mouse ran under the table', 'We watched the stars shine last night', 'The rocket flew past a bright moon', 'He quickly packed his bag for school', 'Our teacher told a funny story today'],
+];
+export const EXTRA = [[], ['green', 'under', 'sing', 'happy'], ['loudly', 'purple', 'behind', 'never']];
+/** Word Train: words in a muddle. Older players get one word that does not belong. */
+export function makeTrain(age, text, r = Math.random) {
+  const words = text.split(' '), pool = [...words, ...(age ? shuffle(EXTRA[age], r).slice(0, 1) : [])]; let mix; do mix = shuffle(pool, r); while (words.every((w, i) => mix[i] === w)); return { words, mix };
+}
+// Opposites: [word, opposite, what Mango acts out]
+export const OPPOSITES = [
+  [['big', 'small', 'size'], ['up', 'down', 'high'], ['fast', 'slow', 'speed'], ['hot', 'cold', 'heat'], ['happy', 'sad', 'mood'], ['day', 'night', 'sky'], ['front', 'back', 'turn'], ['near', 'far', 'dist']],
+  [['large', 'little', 'size'], ['high', 'low', 'high'], ['quick', 'slow', 'speed'], ['hot', 'cold', 'heat'], ['smiling', 'crying', 'mood'], ['light', 'dark', 'sky'], ['front', 'back', 'turn'], ['near', 'far', 'dist'], ['wet', 'dry', 'rain'], ['loud', 'quiet', 'noise']],
+  [['enormous', 'tiny', 'size'], ['above', 'below', 'high'], ['speedy', 'sluggish', 'speed'], ['boiling', 'freezing', 'heat'], ['cheerful', 'gloomy', 'mood'], ['sunrise', 'sunset', 'sky'], ['forward', 'backward', 'turn'], ['nearby', 'distant', 'dist'], ['soaked', 'dry', 'rain'], ['booming', 'silent', 'noise']],
+];
+export function makeFlip(age, pair, r = Math.random) {
+  const list = OPPOSITES[age], side = r() < .5 ? 0 : 1, wrong = shuffle(list.filter(p => p !== pair), r).slice(0, age ? 2 : 1).map(p => p[r() < .5 ? 0 : 1]);
+  return { show: pair[side], answer: pair[1 - side], act: pair[2], side, options: shuffle([pair[1 - side], ...wrong], r) };
+}
+/** Singing Mushrooms: one tune that grows. */
+export const TUNES = [{ keys: 3, len: [1, 2, 2, 3, 3] }, { keys: 4, len: [2, 3, 3, 4, 5] }, { keys: 5, len: [3, 4, 4, 5, 6] }];
+export function makeTune(age, r = Math.random) { const { keys, len } = TUNES[age], out = []; while (out.length < len.at(-1)) { const n = r() * keys | 0; if (n !== out.at(-1)) out.push(n); } return out; }
+
+const item = (kind, id, name, price, from) => ({ kind, id, name, price, from }); // from: a prize, not for sale
 export const ITEMS = [
   item('hat', 'none', 'No hat', 0), item('hat', 'propeller', 'Whirly cap', 150), item('hat', 'flowers', 'Flower ring', 300), item('hat', 'wizard', 'Star wizard', 500), item('hat', 'phones', 'Headphones', 800), item('hat', 'crown', 'Royal crown', 1200), item('hat', 'space', 'Space helmet', 2000), item('hat', 'unicorn', 'Unicorn', 3500),
-  item('fur', 'mango', 'Mango', 0), item('fur', 'berry', 'Berry', 200), item('fur', 'ocean', 'Ocean', 400), item('fur', 'snow', 'Snow', 700), item('fur', 'rainbow', 'Rainbow', 1500), item('fur', 'galaxy', 'Galaxy', 3000), item('fur', 'gold', 'Pure gold', 5000),
-  item('pet', 'teal', 'Teal', 0), item('pet', 'ruby', 'Ruby', 900), item('pet', 'violet', 'Violet', 1800), item('pet', 'golden', 'Golden', 4000),
+  item('fur', 'mango', 'Mango', 0), item('fur', 'berry', 'Berry', 200), item('fur', 'ocean', 'Ocean', 400), item('fur', 'snow', 'Snow', 700), item('fur', 'rainbow', 'Rainbow', 1500), item('fur', 'galaxy', 'Galaxy', 3000), item('fur', 'gold', 'Pure gold', 5000), item('fur', 'glow', 'Glow', 0, 'chest'),
+  item('pet', 'nopet', 'No pet', 0), item('pet', 'teal', 'Teal', 600), item('pet', 'ruby', 'Ruby', 1200), item('pet', 'violet', 'Violet', 2200), item('pet', 'golden', 'Golden', 4000),
 ];
 export function buy(save, id) {
   const it = ITEMS.find(i => i.id === id);
   if (!it) return 'missing';
+  if (it.from && !save.owned.includes(id)) return 'locked';
   if (it.price && !save.owned.includes(id)) { if (save.coins < it.price) return 'poor'; save.coins -= it.price; save.owned.push(id); save[it.kind] = id; return 'bought'; }
   save[it.kind] = id; return 'worn';
 }

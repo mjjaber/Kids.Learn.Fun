@@ -53,7 +53,7 @@ export class Run {
   }
   paint(k) { const l = this.look; l.kTop.value.set(...k.top); l.kLow.value.set(...k.low); l.kHz.value.set(...k.hz); l.kAu.value.set(...k.au); this.scene.fog.color.set(k.fog); this.road?.value.set(...k.road); }
   enter() {
-    const { app } = this, m = app.mango; this.scene.add(m.root, app.fx.points); if (save.hatched) this.scene.add(app.dragon.root); m.root.scale.setScalar(.86); this.r = app.road || 0; this.paint(LOOK[this.r]);
+    const { app } = this, m = app.mango; this.scene.add(m.root, app.fx.points); this.scene.add(app.dragon.root); m.root.scale.setScalar(.86); this.r = app.road || 0; this.paint(LOOK[this.r]);
     app.engine.fx.tilt = 0; app.engine.fx.bloom = .95; this.lane = 1; this.x = 0; this.speed = 0; this.got = false; this.n = 0; this.streak = 0; this.right = 0; this.t = 0; this.done = false; this.boost = 0; this.q = null; this.retry = false; this.tries = 0; this.y = 0; this.vy = 0; this.air = false; this.pull = 0; this.phase = 'wait'; this.gateG.position.z = -999; this.snap = true; this.clearFun(); this.star.position.set(0, 6, -60);
     app.ui.progress(0, TOTAL); app.ui.question(null); this.start();
   }
@@ -107,7 +107,7 @@ export class Run {
     for (const o of this.props) { o.position.z += dz; o.rotation.y += o.userData.r * dt; if (o.userData.k) o.rotation.x += o.userData.r * dt; if (o.position.z > 14) { o.position.z -= 165; o.position.x = (o.position.x > 0 ? 1 : -1) * rnd(9, 22); } }
     for (const k of this.streaks) { k.position.z += dz * 2.2; k.scale.z = 1 + sp * .1 + this.boost * 8; if (k.position.z > 10) k.position.z -= 100; } this.planets.forEach((p, i) => { p.rotation.y += dt * .05; });
     const f = pt ? 66 : 54, fv = f + this.boost * 14; cam.position.set(damp(this.snap ? 0 : cam.position.x, this.x * (pt ? .3 : .45), 5, dt), pt ? 6.1 : 4.4, pt ? 10.8 : 8.2); cam.lookAt(this.x * .22, (pt ? 1.9 : 1.7) + this.y * .35, -9); cam.rotation.z += clamp(vx * .003, -.05, .05); cam.fov = this.snap ? f : damp(cam.fov, fv, 5, dt); cam.updateProjectionMatrix(); this.snap = false;
-    if (save.hatched) app.dragon.update(dt, V3(this.x + 1.5, 2.5, -.2), PI); this.sun.follow(V3(0, 0, -5));
+    app.dragon.update(dt, V3(this.x + 1.5, 2.5, -.2), PI); this.sun.follow(V3(0, 0, -5));
   }
   exit() { this.app.engine.fx.speed = 0; U.bend.value.set(0, 0); this.app.mango.root.rotation.set(0, 0, 0); }
 }

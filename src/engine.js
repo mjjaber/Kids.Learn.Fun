@@ -43,7 +43,7 @@ export class Engine {
         c*=1.-.55*pow(length(d)*1.15,3.);
         c=neutral(c*1.06); float l=dot(c,vec3(.21,.72,.07)); c=max(mix(vec3(l),c,1.12),0.);
         c=mix(c,vec3(1.),flash);
-        vec2 q=(vUv-at)*vec2(asp,1.); float e=iris*1.9, w=length(q);
+        vec2 q=(vUv-at)*vec2(asp,1.); float e=iris*(asp+.9), w=length(q);
         c=mix(vec3(1.,.72,.2),c,smoothstep(e,e-.004,w)); c=mix(vec3(.035,.05,.13),c,smoothstep(e+.03,e+.026,w));
         c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));
         c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;

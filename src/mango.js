@@ -10,6 +10,7 @@ export const FURS = {
   rainbow: { root: 0xffffff, tip: 0xffffff, belly: 0xffffff, skin: 0xd8480f, rainbow: 1 },
   galaxy: { root: 0x1a1250, tip: 0x7a4dff, belly: 0xb8c8ff, skin: 0x2a1a80, rainbow: 2 },
   gold: { root: 0xd98200, tip: 0xffe27a, belly: 0xfff6cf, skin: 0xc87800, rainbow: 3 },
+  glow: { root: 0x0a3f9c, tip: 0x4dffd8, belly: 0xd8fff4, skin: 0x0a3f9c, boost: 1.7 },
 };
 const fur = { root: uni(C(0)), tip: uni(C(0)), belly: uni(C(0)), rainbow: uni(0), sway: uni(V3()), len: uni(.17) };
 function furMat(dens) {
@@ -111,7 +112,7 @@ export class Mango {
   }
   wear({ hat, fur: f }) {
     if (hat !== undefined && hat !== this.hat) { this.hat = hat; this.hatSpot.clear(); this.hatObj = makeHat(hat); this.hatSpot.add(this.hatObj); this.ears.forEach(e => { e.visible = hat !== 'space'; }); }
-    const c = FURS[f]; if (c) { fur.root.value.set(c.root); fur.tip.value.set(c.tip); fur.belly.value.set(c.belly); fur.rainbow.value = c.rainbow ?? 0; this.skin.color.set(c.skin); this.fur = f; }
+    const c = FURS[f]; if (c) { fur.root.value.set(c.root); fur.tip.value.set(c.tip).multiplyScalar(c.boost ?? 1); fur.belly.value.set(c.belly); fur.rainbow.value = c.rainbow ?? 0; this.skin.color.set(c.skin); this.fur = f; }
   }
   play(pose, dur = 1.1) { this.pose = pose; this.poseT = this.poseD = dur; }
   bump(v = 5) { this.sv = v; }
@@ -161,7 +162,7 @@ export class Dragon {
     this.tail = group(mesh(G.cone(.13, .7), skin, 0, 0, -.3, { r: [-PI / 2, 0, 0] }), mesh(G.star(.13, .05, .07, 4, .03), horn, 0, 0, -.64)); this.tail.position.set(0, -.14, -.18); b.add(this.tail);
     o.add(b); this.t = 0; this.p = V3();
   }
-  wear(id) { const c = PETS[id] ?? PETS.teal; this.skin.color.set(c); this.skin.metalness = id === 'golden' ? .6 : 0; this.skin.needsUpdate = true; }
+  wear(id) { this.root.visible = id in PETS; if (!this.root.visible) return; this.skin.color.set(PETS[id]); this.skin.metalness = id === 'golden' ? .6 : 0; this.skin.needsUpdate = true; }
   update(dt, target, face) {
     const t = this.t += dt; this.p.lerp(target, 1 - Math.exp(-3.2 * dt)); this.root.position.copy(this.p); this.root.position.y += sin(t * 3) * .14;
     this.w.forEach((w, i) => { w.rotation.y = (i ? 1 : -1) * (sin(t * 16) * .65 - .1); }); this.tail.rotation.y = sin(t * 4) * .4; this.b.rotation.z = sin(t * 2) * .08;

@@ -7,15 +7,15 @@ import { makeThing } from './things.js';
 import { save, store } from './save.js';
 import { sfx, speak } from './audio.js';
 
-class Mini {
-  constructor(app, { top = [.6, .85, 1], low = [1, .95, .85], wall, sun = V3(-5, 10, 12), size = 11 } = {}) {
-    this.app = app; const s = this.scene = new THREE.Scene(), v = a => `vec3(${a.map(n => n.toFixed(3))})`, dome = sky(`c=mix(${v(low)},${v(top)},smoothstep(-.35,.5,d.y));`); if (!wall) s.add(dome);
+export class Mini {
+  constructor(app, { top = [.6, .85, 1], low = [1, .95, .85], wall, body, sun = V3(-5, 10, 12), size = 11 } = {}) {
+    this.app = app; const s = this.scene = new THREE.Scene(), v = a => `vec3(${a.map(n => n.toFixed(3))})`, dome = sky(body ?? `c=mix(${v(low)},${v(top)},smoothstep(-.35,.5,d.y));`); if (!wall) s.add(dome);
     s.environment = envFrom(app.engine.renderer, dome); s.environmentIntensity = .55; this.sun = lights(s, { sun: 0xfff1dc, k: 2.5, sky: 0xffffff, ground: 0xe8c8a0, h: 1.2, dir: sun, size, low: app.engine.low });
     if (wall) s.add(mesh(new THREE.PlaneGeometry(90, 70), std(wall, { rough: 1, rim: 0, env: .3 }), 0, 0, -1.6, { cast: false }));
   }
   dims(w = 6.7, h = 8.6) { const asp = this.app.engine.camera.aspect, pt = this.app.engine.portrait, H = pt ? w / asp : h; return { pt, H, W: H * asp, d: H / (2 * Math.tan(17.5 * PI / 180)) }; }
   frame(y = .5) { const c = this.app.engine.camera, d = this.dims(); if (c.fov !== 35) { c.fov = 35; c.updateProjectionMatrix(); } c.position.set(0, y, d.d); c.lookAt(0, 0, 0); return d; }
-  start(key, total) { const { app } = this; this.key = key; this.total = total; this.scene.add(app.mango.root, app.fx.points); if (save.hatched) this.scene.add(app.dragon.root); app.engine.fx.tilt = 0; app.engine.fx.bloom = .5; this.t = 0; this.n = 0; this.slips = 0; this.miss = 0; this.idle = 0; this.busy = true; app.ui.question(null); app.ui.progress(0, total); }
+  start(key, total) { const { app } = this; this.key = key; this.total = total; this.scene.add(app.mango.root, app.fx.points); this.scene.add(app.dragon.root); app.engine.fx.tilt = 0; app.engine.fx.bloom = .5; this.t = 0; this.n = 0; this.slips = 0; this.miss = 0; this.idle = 0; this.busy = true; app.ui.question(null); app.ui.progress(0, total); }
   get live() { return this.app.world === this; }
   // one round finished: coins, a cheer, and on to the next
   async round(at, coins = 4) { const { app } = this, st = save.stats[this.key]; this.busy = true; st[1]++; if (!this.slips) st[0]++; this.miss += this.slips; this.slips = 0; this.n++; store(); sfx('good', this.n); app.mango.play('yay', 1.1); app.fx.confetti(at, 55); app.earn(coins, at); app.ui.progress(this.n, this.total); await wait(1.5); if (!this.live) return; if (this.n < this.total) this.next(); else { sfx('win'); app.ui.question(null); app.win(this.key, this.miss <= 1 ? 3 : this.miss <= 4 ? 2 : 1); } }
@@ -51,7 +51,7 @@ export class Feed extends Mini {
   update(dt) {
     const t = this.t += dt, m = this.app.mango, { pt, H, W } = this.frame(); this.mon.position.set(0, pt ? H * .1 : H * .06, -.2); this.mon.scale.setScalar(pt ? .95 : .92); this.chew = Math.max(0, (this.chew || 0) - dt * 1.3); this.burp = Math.max(0, (this.burp || 0) - dt * 1.6); const br = sin(t * 2) * .015 + sin(this.chew * 22) * .05 * this.chew + this.burp * .12; this.body.scale.set(1 - br, 1 + br, 1); this.body.rotation.z = sin(this.burp * 30) * .06 * this.burp; this.mouth.scale.y = damp(this.mouth.scale.y, this.open ? 1.25 : .62 + abs(sin(this.chew * 16)) * .5, 14, dt); this.eyes.forEach(e => { e.position.x = sin(t * .7) * .06; e.position.y = this.open ? -.1 : -.04; });
     for (const it of this.items) if (it.state === 'tray') { const p = this.spot(it.i); p.y += sin(t * 2 + it.i) * .05; it.g.position.lerp(p, 1 - Math.exp(-8 * dt)); it.g.scale.setScalar(damp(it.g.scale.x, 1, 8, dt)); it.g.rotation.z = damp(it.g.rotation.z, 0, 8, dt); }
-    m.root.scale.setScalar(pt ? .5 : .85); m.root.position.set(pt ? -W * .36 : -W * .36, pt ? H * .1 - 1.9 : -H * .17, .5); m.root.rotation.y = .5; m.look.set(.7, .3, 0); m.update(dt); if (save.hatched) this.app.dragon.update(dt, V3(W * .34, H * (pt ? .24 : .14), .4), -.4); this.sun.follow(V3(0, 0, 0));
+    m.root.scale.setScalar(pt ? .5 : .85); m.root.position.set(pt ? -W * .36 : -W * .36, pt ? H * .1 - 1.9 : -H * .17, .5); m.root.rotation.y = .5; m.look.set(.7, .3, 0); m.update(dt); this.app.dragon.update(dt, V3(W * .34, H * (pt ? .24 : .14), .4), -.4); this.sun.follow(V3(0, 0, 0));
   }
 }
 
@@ -75,7 +75,7 @@ export class Pads extends Mini {
   update(dt) {
     const t = this.t += dt, m = this.app.mango, c = this.app.engine.camera, pt = this.app.engine.portrait; this.cz = damp(this.cz, -this.row * 3.3, 3.5, dt); if (c.fov !== 40) { c.fov = 40; c.updateProjectionMatrix(); } c.position.set(0, pt ? 11.5 : 7.8, this.cz + (pt ? 13.6 : 8.6)); c.lookAt(0, pt ? .4 : .6, this.cz - 2.6); this.sh.position.z = this.cz;
     this.idle = this.busy ? 0 : this.idle + dt; for (const p of this.pads) { p.sink = Math.max(0, p.sink - dt * 1.2); const hint = this.miss && this.idle > 5 && p.ok && p.i === this.row + 1 ? abs(sin(t * 4)) * .25 : 0; const y = p.gone ? -2.5 : sin(t * 1.6 + p.p) * .05 - sin(p.sink * PI) * .7 + hint; p.g.position.y = damp(p.g.position.y, y, p.gone ? 1.6 : 6, dt); p.g.scale.setScalar(p.i > this.row + 1 ? .8 : 1); p.tx.material.opacity = p.i > this.row + 1 ? .35 : 1; }
-    m.root.scale.setScalar(.72); m.root.position.set(this.at.x, this.at.y + .1, this.at.z); m.root.rotation.y = damp(m.root.rotation.y, PI * .82, 6, dt); m.update(dt); if (save.hatched) this.app.dragon.update(dt, V3(this.at.x + 1.5, 1.9, this.at.z), PI); this.sun.follow(V3(0, 0, this.cz - 3));
+    m.root.scale.setScalar(.72); m.root.position.set(this.at.x, this.at.y + .1, this.at.z); m.root.rotation.y = damp(m.root.rotation.y, PI * .82, 6, dt); m.update(dt); this.app.dragon.update(dt, V3(this.at.x + 1.5, 1.9, this.at.z), PI); this.sun.follow(V3(0, 0, this.cz - 3));
   }
 }
 
@@ -94,7 +94,7 @@ export class Catch extends Mini {
     const t = this.t += dt, { app } = this, m = app.mango, { pt, H, W } = this.frame(.2), lim = W / 2 - 1, y0 = -H * (pt ? .3 : .34); this.hill.position.set(0, y0 - 40.1, -6); this.tx = clamp(this.tx, -lim, lim); const ox = this.x; this.x = damp(this.x, this.tx, 12, dt); const v = (this.x - ox) / Math.max(dt, .001);
     this.timer -= dt; if (!this.busy && this.timer <= 0) { this.timer = [2.5, 2.1, 1.8][save.age]; if (!this.bag.length) this.bag = shuffle([...shuffle(this.q.good).slice(0, 2), this.q.good[0], ...shuffle(this.q.bad).slice(0, 2)]); const w = this.bag.pop(), g = makeThing(w); g.scale.setScalar(.72); g.position.set(rnd(-lim, lim), H / 2 + 1.5, 0); this.fall.add(g); this.drops.push({ g, w, p: rnd(TAU) }); }
     for (const d of this.drops) { const g = d.g; if (d.out) { d.vy -= 14 * dt; g.position.x += d.vx * dt; g.position.y += d.vy * dt; g.rotation.z += dt * 6; } else { g.position.y -= [1.9, 2.4, 2.9][save.age] * (pt ? 1.15 : 1) * dt; g.rotation.y = sin(t * 1.2 + d.p) * .4; g.rotation.z = sin(t * 1.7 + d.p) * .12; if (!this.busy && g.position.y < y0 + 3.3 && g.position.y > y0 + 2.2 && abs(g.position.x - this.x) < 1.25) this.take(d); } if (g.position.y < -H / 2 - 2) d.dead = 1; } this.drops = this.drops.filter(d => { if (d.dead) this.fall.remove(d.g); return !d.dead; });
-    m.root.scale.setScalar(.85); m.root.position.set(this.x, y0, 0); m.root.rotation.y = clamp(v * .07, -.8, .8); m.look.set(0, .9, 0); if (m.poseT <= 0) m.play('push', .2); m.update(dt, { speed: Math.min(abs(v), 6) }); this.basket.position.set(this.x + clamp(v * .03, -.3, .3), y0 + 2.08, .1); this.basket.rotation.z = clamp(-v * .015, -.2, .2); this.clouds.forEach((c, i) => { c.position.x += dt * .25; if (c.position.x > 20) c.position.x = -20; }); if (save.hatched) app.dragon.update(dt, V3(clamp(this.x + 1.7, -lim, lim), y0 + 2.4, -1.2), 0); this.sun.follow(V3(0, 0, 0));
+    m.root.scale.setScalar(.85); m.root.position.set(this.x, y0, 0); m.root.rotation.y = clamp(v * .07, -.8, .8); m.look.set(0, .9, 0); if (m.poseT <= 0) m.play('push', .2); m.update(dt, { speed: Math.min(abs(v), 6) }); this.basket.position.set(this.x + clamp(v * .03, -.3, .3), y0 + 2.08, .1); this.basket.rotation.z = clamp(-v * .015, -.2, .2); this.clouds.forEach((c, i) => { c.position.x += dt * .25; if (c.position.x > 20) c.position.x = -20; }); app.dragon.update(dt, V3(clamp(this.x + 1.7, -lim, lim), y0 + 2.4, -1.2), 0); this.sun.follow(V3(0, 0, 0));
   }
   async take(d) {
     const { app } = this, at = d.g.position.clone(); if (this.q.good.includes(d.w)) { d.dead = 1; this.got++; sfx('pop', this.got * 2); app.mango.bump(-5); app.fx.burst(at, 20, { color: 0xffd23f, v: 3.5, size: .4, kind: 2, life: .7 }); app.earn(1, at, true); speak(d.w.toLowerCase()); if (this.got >= 4) { this.busy = true; for (const o of this.drops) if (!o.dead) Object.assign(o, { out: 1, vx: 0, vy: 0 }); this.round(V3(this.x, at.y + 1, 1)); } }
@@ -120,6 +120,6 @@ export class Pairs extends Mini {
   }
   update(dt) {
     const t = this.t += dt, m = this.app.mango, { pt, H, W } = this.frame(.3); for (const c of this.items) { const p = this.spot(c.i), g = c.g; c.up = damp(c.up, c.state === 'down' ? 0 : 1, 10, dt); c.pop = Math.max(0, (c.pop || 0) - dt * 1.6); g.rotation.y = PI * (1 - c.up); c.front.visible = c.up > .5; g.position.lerp(V3(p.x, p.y, sin(c.up * PI) * .9 + sin(c.pop * PI) * .7), 1 - Math.exp(-(8 - c.i * .3) * dt)); g.scale.setScalar(p.k * (c.state === 'done' ? .94 : 1)); if (!c.txt) c.front.children[0].rotation.y = sin(t * 1.4 + c.i) * .3; }
-    m.root.scale.setScalar(pt ? .6 : 1); m.root.position.set(pt ? -W * .3 : -W * .37, pt ? -H * .46 : -H * .34, .6); m.root.rotation.y = pt ? .2 : .55; m.look.set(.6, .5, 0); m.update(dt); if (save.hatched) this.app.dragon.update(dt, V3(pt ? W * .3 : -W * .37 + .3, pt ? -H * .42 : H * .12, .6), 0); this.sun.follow(V3(0, 0, 0));
+    m.root.scale.setScalar(pt ? .6 : 1); m.root.position.set(pt ? -W * .3 : -W * .37, pt ? -H * .46 : -H * .34, .6); m.root.rotation.y = pt ? .2 : .55; m.look.set(.6, .5, 0); m.update(dt); this.app.dragon.update(dt, V3(pt ? W * .3 : -W * .37 + .3, pt ? -H * .42 : H * .12, .6), 0); this.sun.follow(V3(0, 0, 0));
   }
 }

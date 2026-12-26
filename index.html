@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Mango and the Sky Egg</title>
-<meta name="claude:search" content="A 3D learning adventure game for kids, in the spirit of classic edutainment games such as JumpStart. Guide Mango, a fuzzy creature, around a big floating island and find seven games: a math space race, feeding a monster numbers, lily pad counting, spelling with bubbles, catching letters, a word memory game and a shape toy builder. A friendly voice reads everything aloud. Earn coins, buy hats, hatch a dragon. For touch on phones and tablets.">
+<title>Mango and the Magic Door</title>
+<meta name="claude:search" content="A 3D learning adventure game for kids, in the spirit of classic edutainment games such as JumpStart. Guide Mango, a fuzzy creature, around a floating island, win keys in seven math, English and building games, and open the magic door to Glow Land, a glowing night world with five harder games: telling time, pizza fractions, building sentences on a train, opposites and a music memory game. A friendly voice reads everything aloud. Earn coins, buy hats, fur colors and pet dragons. For touch on phones and tablets.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1c4d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -26,12 +26,16 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 #gear{left:calc(14px + var(--sl));top:calc(12px + var(--st))}
 #purse{right:calc(14px + var(--sr));top:calc(12px + var(--st));padding:0 18px 0 8px}
 #purse svg{width:38px;height:38px}
+#keys{left:calc(74px + var(--sl));top:calc(12px + var(--st));height:54px;display:flex;align-items:center;gap:3px;padding:0 12px;border-radius:27px;background:rgba(14,22,62,.5)}#keys[hidden]{display:none}
+#keys svg{height:38px;fill:none;stroke:rgba(255,255,255,.38);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}#keys svg.on{stroke:#ffc821;filter:drop-shadow(0 0 5px #ffb000)}
+.fr{display:inline-flex;flex-direction:column;line-height:1;font-size:.72em;vertical-align:middle}.fr i{font-style:normal;padding:0 .3em}.fr i+i{border-top:.11em solid currentColor;padding-top:.06em;margin-top:.04em}
+.sent{white-space:normal;width:max-content;text-align:center;font-size:.52em;line-height:1.3;display:block;max-width:76vw}#q .gap.dim{opacity:.35}
 #purse.hit{animation:hit .3s}
 @keyframes hit{40%{transform:scale(1.18)}}
 #dots{left:50%;top:calc(28px + var(--st));transform:translateX(-50%);display:flex;gap:7px}
 #dots i{width:15px;height:15px;border-radius:50%;background:rgba(255,255,255,.35);transition:.3s}
 #dots i.on{background:var(--sun);transform:scale(1.2);box-shadow:0 0 14px var(--sun)}
-#q{left:50%;top:calc(76px + var(--st));transform:translateX(-50%);background:#fff;border-radius:26px;box-shadow:0 7px 0 rgba(20,34,79,.25);padding:8px 28px 6px;font-size:clamp(46px,9vmin,68px);line-height:1.15;white-space:nowrap;animation:drop .4s cubic-bezier(.3,1.6,.5,1)}
+#q{text-align:center;left:50%;top:calc(76px + var(--st));transform:translateX(-50%);background:#fff;border-radius:26px;box-shadow:0 7px 0 rgba(20,34,79,.25);padding:8px 28px 6px;font-size:clamp(46px,9vmin,68px);line-height:1.15;white-space:nowrap;animation:drop .4s cubic-bezier(.3,1.6,.5,1)}
 #q b{font-weight:400;color:var(--go)}#q small{display:block;font-size:20px;text-align:center;color:#5a689a;line-height:1.3}#q .gap{display:inline-block;width:.9em;border-bottom:.1em solid #b9c4e2;margin:0 .12em}
 #q .stars{display:grid;gap:6px;padding:8px 0}
 #q .stars svg{width:clamp(36px,8vmin,50px);height:clamp(36px,8vmin,50px);display:block}
@@ -89,6 +93,8 @@ h1 small{display:block;font-size:min(10.4vw,8vh,68px);margin-top:.18em;-webkit-t
 .item.poor span{opacity:.45}
 #set .line{display:flex;justify-content:space-between;align-items:center;gap:24px;font-size:22px;padding:9px 0;text-align:left}
 #set .line>div{display:flex;gap:6px}
+#set .card{max-height:94vh;overflow-y:auto;touch-action:pan-y}
+@media(max-height:560px) and (orientation:landscape){#set .card{max-width:min(94vw,760px);padding:12px 24px 18px}#set .card h2{margin-bottom:4px;font-size:26px}#setb{display:grid;grid-template-columns:1fr 1fr;gap:0 36px;align-items:center}#set .line{padding:4px 0;min-height:46px;font-size:19px}#set .line button{height:42px;font-size:18px}#setb br{display:none}#setb .big{grid-column:1/-1;margin-top:6px!important;font-size:24px;padding:8px 34px 11px}}
 #set .line button{min-width:58px;height:48px;padding:0 14px;border-radius:18px;background:#eaf3ff;font-size:20px}
 #set .line button.on{background:var(--ink);color:#fff}
 #load{inset:0;display:grid;place-content:center;color:#fff;font-size:32px;text-align:center;background:#0b1230;pointer-events:auto;transition:opacity .5s}
@@ -103,6 +109,7 @@ h1 small{display:block;font-size:min(10.4vw,8vh,68px);margin-top:.18em;-webkit-t
 <div id="ui">
   <button id="home" class="abs pill round" aria-label="Back to the island" hidden></button>
   <button id="gear" class="abs pill round" aria-label="Grown-ups: settings" hidden></button>
+  <div id="keys" class="abs" aria-label="Keys won" hidden></div>
   <button id="purse" class="abs pill" aria-label="Coins. Go to the hat shop" hidden></button>
   <div id="dots" class="abs" hidden></div>
   <div id="q" class="abs" role="status" hidden></div>
@@ -110,7 +117,7 @@ h1 small{display:block;font-size:min(10.4vw,8vh,68px);margin-top:.18em;-webkit-t
   <div id="hand" class="abs" aria-hidden="true" hidden><i></i><svg viewBox="0 0 64 80"><path d="M24 44V11a7 7 0 0114 0v23c2-4 10-3 11 3 3-3 10-1 10 5v14c0 12-9 21-21 21h-3c-8 0-13-4-17-11L6 49c-4-7 4-12 9-7z" fill="#fff" stroke="#14224f" stroke-width="5" stroke-linejoin="round"/></svg></div>
   <button id="skip" class="abs pill" hidden>Skip</button>
   <div id="say" class="abs off" role="status"></div>
-  <div id="title" class="abs" hidden><h1><span>Mango</span><small>and the Sky Egg</small></h1><button class="big" id="play">Play</button></div>
+  <div id="title" class="abs" hidden><h1><span>Mango</span><small>and the Magic Door</small></h1><button class="big" id="play">Play</button></div>
   <div id="age" class="abs sheet" hidden><div class="card"><h2>How old are you?</h2><div class="row" id="ages" style="flex-wrap:nowrap"></div></div></div>
   <div id="result" class="abs sheet" hidden><div class="card"><h2 id="rt">You did it!</h2><div id="stars"></div><div id="won"></div><div class="row"><button class="big" id="again" style="--c:#12a8ff">Again</button><button class="big" id="done">Done</button></div></div></div>
   <div id="roads" class="abs sheet" hidden><div class="card"><h2>Pick a road</h2><div id="roadb"></div></div></div>

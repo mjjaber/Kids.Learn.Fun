@@ -1,8 +1,11 @@
 const KEY = 'mango-sky-egg-v1';
-const fresh = () => ({ age: null, coins: 0, owned: ['none', 'mango'], hat: 'none', fur: 'mango', pet: 'teal', grown: false, intro: false, lights: [], hatched: false, sound: true, stats: { math: [0, 0], words: [0, 0], build: [0, 0], feed: [0, 0], pads: [0, 0], catch: [0, 0], pairs: [0, 0] }, roads: [0, 0, 0], mathLevel: [1, 0, 0] });
+const GAMES = ['math', 'words', 'build', 'feed', 'pads', 'catch', 'pairs', 'clock', 'pizza', 'train', 'flip', 'tune'];
+// keys: games won so far. door: the magic door is open. seen: Glow Land was visited. chest: its giant treasure is open.
+const fresh = () => ({ age: null, coins: 0, owned: ['none', 'mango', 'nopet'], hat: 'none', fur: 'mango', pet: 'nopet', intro: false, world: 'hub', keys: [], door: false, seen: false, chest: false, sound: true, stats: Object.fromEntries(GAMES.map(k => [k, [0, 0]])), roads: [0, 0, 0], mathLevel: [1, 0, 0] });
 export const save = fresh();
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* private mode: play without saving */ }
-// Saves from the first demo, which had a mirror puzzle called "light".
-save.lights = [...new Set(save.lights.map(k => k === 'light' ? 'build' : k))]; save.stats = { ...fresh().stats, ...save.stats }; delete save.stats.light; delete save.level;
+// Saves from earlier versions: lights became keys, and a hatched dragon stays as a pet.
+if (save.lights) { save.keys = [...new Set(save.lights.map(k => k === 'light' ? 'build' : k))]; if (save.hatched) { save.owned = [...new Set([...save.owned, 'teal'])]; if (save.pet === 'nopet') save.pet = 'teal'; } else save.pet = 'nopet'; }
+save.stats = { ...fresh().stats, ...save.stats }; for (const k of ['lights', 'hatched', 'grown', 'level']) delete save[k]; delete save.stats.light;
 export const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* ignore */ } };
 export const reset = () => { Object.assign(save, fresh()); store(); };

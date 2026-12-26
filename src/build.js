@@ -20,7 +20,7 @@ export class Build {
   }
   dims() { const pt = this.app.engine.portrait, asp = this.app.engine.camera.aspect, T = 2 * Math.tan(17.5 * PI / 180), H = pt ? 6.7 / asp : 8.4; return { pt, H, W: H * asp, d: H / T }; }
   enter() {
-    const { app } = this; this.scene.add(app.mango.root, app.fx.points); if (save.hatched) this.scene.add(app.dragon.root); app.engine.fx.tilt = 0; app.engine.fx.bloom = .45; this.toys = pickToys(save.age); this.i = -1; this.t = 0; this.fails = 0; app.ui.question(null); app.ui.progress(0, 3); this.next(); app.ui.say('Drag the shapes to build a toy!');
+    const { app } = this; this.scene.add(app.mango.root, app.fx.points); this.scene.add(app.dragon.root); app.engine.fx.tilt = 0; app.engine.fx.bloom = .45; this.toys = pickToys(save.age); this.i = -1; this.t = 0; this.fails = 0; app.ui.question(null); app.ui.progress(0, 3); this.next(); app.ui.say('Drag the shapes to build a toy!');
   }
   clear() { this.slotG.clear(); this.toy.clear(); this.loose.clear(); this.toy.position.set(0, 0, 0); this.toy.rotation.set(0, 0, 0); this.toy.scale.setScalar(1); this.held = null; this.dropGhost(); }
   next() {
@@ -69,7 +69,7 @@ export class Build {
     for (const s of this.slots) s.m.color.copy(s.base).lerp(C(0xffffff), s === near ? .55 + sin(t * 10) * .25 : 0);
     if (this.ghost) { const G0 = this.ghost; G0.t += dt / 1.7; const h = this.home(G0.it), q = ease.io(clamp(G0.t * 1.25)); G0.o.position.set(lerp(h.x, b.x + G0.s.p[3] * k, q), lerp(h.y, b.y + G0.s.p[4] * k, q), .9); G0.o.scale.setScalar(lerp(h.k, k, q)); if (G0.t >= 1.15) this.dropGhost(); }
     const mk = pt ? .5 : .95; m.root.scale.setScalar(mk); if (pt) m.root.position.set(-1.9, b.y + 3.12 * k, -.3); else m.root.position.set((b.x - 3.15 - W / 2) / 2, -H * .36, .3); m.root.rotation.y = damp(m.root.rotation.y, pt ? .1 : .45, 5, dt); const lk = this.held ? this.held.g.position : V3(b.x, b.y, 0); m.look.set(clamp((lk.x - m.root.position.x) * .25, -1, 1), clamp((lk.y - m.root.position.y - 1) * .25, -1, 1), 0); m.update(dt, {}); U.hero.value.set(0, -99, 0);
-    if (save.hatched) { app.dragon.root.scale.setScalar(pt ? .7 : app.dragonK); app.dragon.update(dt, pt ? V3(1.9, b.y + 3.6 * k, 0) : V3(m.root.position.x, H * .14, .4), 0); } this.sun.follow(V3(0, 0, 0));
+    { app.dragon.root.scale.setScalar(pt ? .7 : 1); app.dragon.update(dt, pt ? V3(1.9, b.y + 3.6 * k, 0) : V3(m.root.position.x, H * .14, .4), 0); } this.sun.follow(V3(0, 0, 0));
   }
-  exit() { this.app.mango.look.set(0, 0, 0); this.app.mango.root.scale.setScalar(1); this.app.dragon.root.scale.setScalar(this.app.dragonK); this.clear(); }
+  exit() { this.app.mango.look.set(0, 0, 0); this.app.mango.root.scale.setScalar(1); this.app.dragon.root.scale.setScalar(1); this.clear(); }
 }

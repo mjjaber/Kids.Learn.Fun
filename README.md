@@ -1,11 +1,16 @@
 # Kids Learn Fun
 
-**Mango and the Sky Egg**: a 3D learning adventure for phones and tablets (demo).
+**Mango and the Magic Door**: a 3D learning adventure for phones and tablets (demo).
 
-Explore a big floating island with seven different games hidden behind portals:
-three for math (pink), three for English (blue) and a toy builder (orange).
-Coins and treasure chests pay for hats, fur colours and dragon colours. Three wins
-hatch a baby dragon; all seven make it grow up.
+**Sky Island** has seven games: three for math (pink), three for English (blue) and a toy
+builder (orange). The first win in each game gives a key. Any five keys open the magic door.
+
+Behind it is **Glow Land**, a glowing night world with five harder games: telling time,
+pizza fractions, building sentences, opposites and repeating a melody. Its five keys open
+a giant treasure with 500 coins and a glowing fur colour that is not for sale.
+
+Coins and treasure chests pay for hats, fur colours and pet dragons.
+Grown-ups can open Glow Land straight away from the settings button.
 
 ## Run it
 There is no build step. Serve the folder and open it:
@@ -21,14 +26,17 @@ Touch the ground to run there. Everything else is a tap. Arrow keys work on a co
 ## Where things are
 | File | What it holds |
 |---|---|
-| `src/logic.js` | Questions, word lists, toy shapes, shop prices. **Edit content here.** |
-| `src/hub.js` | The island, portals, egg and hatching |
-| `src/intro.js` | The opening story and the hands-on lesson after it |
+| `src/logic.js` | Questions, word lists, sentences, toy shapes, shop prices. **Edit content here.** |
+| `src/hub.js` | Both worlds: places, land, sky, walking, keys (`WORLDS` and `AIR` hold what differs) |
+| `src/door.js` | The magic door, the giant treasure and the keys |
+| `src/glowland.js` | Mushrooms and crystals of Glow Land |
+| `src/intro.js` | The opening story, the hands-on lesson, and the arrival in Glow Land |
 | `src/run.js`, `src/bay.js`, `src/build.js` | The math, spelling and toy worlds |
 | `src/minis.js` | Hungry Monster, Lily Hop, Letter Catch, Word Pairs |
+| `src/glowgames.js` | Clock Tower, Pizza Party, Word Train, Opposites, Singing Mushrooms |
 | `src/path.js` | How Mango walks around things |
 | `src/things.js` | The 3D pictures for words |
-| `src/mango.js` | Mango, hats, the dragon |
+| `src/mango.js` | Mango, hats, the pet dragon |
 | `src/engine.js`, `src/kit.js` | Renderer, effects and building blocks |
 | `src/audio.js`, `src/save.js`, `src/ui.js` | Sound and voice, saved progress, buttons |
 
