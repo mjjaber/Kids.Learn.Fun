@@ -1,9 +1,9 @@
 // Comet Run (math): chase the rock monster that took the star. Every right answer blasts it.
-// Two questions, a short stunt, two questions... Tapping a gate rockets Mango there, so quick thinkers never wait.
+// Two questions, a short stunt, two questions... Tapping a gate rockets Mango there, so quick thinkers never wait. Without a tap he keeps going through the lane he is in.
 import { THREE, V3, C, U, uni, std, glow, mesh, group, G, shader, sky, envFrom, lights, lerp, damp, clamp, smooth, sin, cos, abs, PI, TAU, rnd, fuse, wait, tween, canvasTex, drawText, coinGeo, coinMat } from './kit.js';
 import { makeQuestion } from './logic.js';
 import { save, store } from './save.js';
-import { sfx, speak, talking } from './audio.js';
+import { sfx, speak } from './audio.js';
 // Each road has its own sky, track and way to play.
 const LOOK = [
   { top: [.012, .02, .12], low: [.2, .05, .38], hz: [1, .36, .35], au: [.05, 1, .65], road: [.16, .07, .44], fog: 0x5a1f78, fun: ['coins', 'ramp', 'coins', 'magnet', 'ramp', 'coins'] },
@@ -79,11 +79,11 @@ export class Run {
   ask() {
     this.phase = 'ask'; this.asked = this.t; this.chosen = false; this.dash = 0; this.app.ui.question(null); if (!this.retry) { this.tries = 0; this.q = makeQuestion(save.age, this.r, clamp(Math.floor(save.mathLevel[this.r]), 0, 3)); } const q = this.q; this.passed = false; if (this.retry) q.options = q.options.slice().sort(() => Math.random() - .5);
     this.gates.forEach((g, i) => { const x = g.cv.getContext('2d'); x.clearRect(0, 0, 256, 256); const s = String(q.options[i]); drawText(x, s, 128, 128, s.length > 2 ? 122 : 168, { fill: '#fff', stroke: '#1a1450', lw: 30 }); g.tx.needsUpdate = true; g.num.visible = true; g.ok = q.options[i] === q.answer; g.m.emissiveIntensity = g.ok && this.tries > 1 ? 3.2 : .8; });
-    this.gateG.position.z = -[52, 56, 62][save.age] - (this.retry ? 14 : 0); this.app.ui.question(q, this.retry); speak(q.say);
+    this.gateG.position.z = -[66, 68, 74][save.age] - (this.retry ? 14 : 0); this.app.ui.question(q, this.retry); speak(q.say);
   }
   pointer(type, ray, ndc) { if (type === 'up' || this.done) return; const l = clamp(Math.floor((ndc.x * (this.app.engine.portrait ? 1 : 1.9) + 1) / 2 * 3), 0, 2); const moved = l !== this.lane; if (moved) { this.lane = l; sfx('step'); } if (type === 'down' || moved) this.go(.22); }
   // A choice during a question: a moment to change your mind, then full speed.
-  go(d) { if (this.phase !== 'ask' || this.passed || this.t - this.asked < (this.retry ? .8 : .3)) return; this.chosen = true; this.dash = d; }
+  go(d) { if (this.phase !== 'ask' || this.passed) return; this.chosen = true; this.dash = Math.max(d, (this.retry ? .8 : .3) - (this.t - this.asked)); }
   key(k) { if (['ArrowUp', ' ', 'Enter', 'w'].includes(k)) this.go(0); const was = this.lane; if (k === 'ArrowLeft' || k === 'a') this.lane = Math.max(0, this.lane - 1); if (k === 'ArrowRight' || k === 'd') this.lane = Math.min(2, this.lane + 1); if (was !== this.lane) this.go(.55); }
   answer() {
     const { app } = this, g = this.gates[this.lane], p = V3((this.lane - 1) * LW, 1.6, -1), lv = save.mathLevel; this.passed = true; const st = save.stats.math; if (!this.retry) st[1]++;
@@ -115,8 +115,8 @@ export class Run {
   update(dt) {
     const { app } = this, m = app.mango, cam = app.engine.camera, pt = app.engine.portrait, t = this.t += dt;
     this.boost = Math.max(0, this.boost - dt * 1.1); this.slow = Math.max(0, (this.slow || 0) - dt * .8); const asking = this.phase === 'ask' && !this.passed; if (asking && this.chosen) this.dash -= dt; const rush = asking && this.chosen && this.dash <= 0; if (rush && !this.rush) { sfx('whoosh'); app.shake(.06); } this.rush = rush;
-    // No choice yet and the gates are close: time slows down and waits, so nobody is hurried into a guess.
-    const hold = asking && !this.chosen ? smooth(-3.5, -20, this.gateG.position.z) : 1; if (asking && hold < .3 && t - this.asked > 7 && !talking()) { this.asked = t; speak(this.q.say); }
+    // No choice yet: ease off near the gates for a little more thinking time, but never stop.
+    const hold = asking && !this.chosen ? .5 + .5 * smooth(-8, -28, this.gateG.position.z) : 1;
     const base = BASE[save.age] * (this.phase === 'fun' ? 1.45 : 1) * (1 + Math.min(app.streak, 8) * .035), sp = this.speed = damp(this.speed, base * (rush ? 3.4 : 1 + smooth(0, .7, this.boost) * .9) * (1 - this.slow * .55) * hold, rush ? 9 : 6, dt), dz = sp * dt; this.dist.value += dz;
     this.hot.value = this.boost; app.engine.fx.speed = damp(app.engine.fx.speed, rush ? .8 : smooth(0, .8, this.boost) * .8, 8, dt);
     U.bend.value.set(sin(t * .23) * .0011, sin(t * .17 + 1) * .0007 - .0006);

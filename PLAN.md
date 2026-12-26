@@ -70,7 +70,7 @@ Resolution lowers itself automatically on slower devices.
 
 ## Pace and excitement
 
-- **No waiting.** Tap a gate and Mango rockets there. If a child is still thinking, time slows down instead of forcing a guess.
+- **No waiting.** Tap a gate and Mango rockets there. Without a tap he slows a little for thinking time, but never stops, and goes through the lane he is in.
 - **Combos.** 3, 5 and 8 right in a row give x2, x3 and x4 coins, flames and faster music. A mistake only ends the combo; nothing is taken away.
 - **Fast!** Quick right answers earn 2 extra coins. There is no countdown clock.
 - **Surprise box** after every win: usually coins, sometimes 100, now and then something to wear. Never anything to do with real money.
