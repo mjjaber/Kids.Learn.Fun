@@ -139,3 +139,11 @@ export function fuse(g) {
   g.traverse(o => { if (!o.isMesh) return; const x = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); for (const k of Object.keys(x.attributes)) if (!['position', 'normal', 'uv'].includes(k)) x.deleteAttribute(k); x.attributes.uv ?? x.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(x.attributes.position.count * 2), 2)); x.applyMatrix4(inv.clone().multiply(o.matrixWorld)); by.has(o.material) || by.set(o.material, []); by.get(o.material).push(x); });
   for (const [m, l] of by) out.add(mesh(mergeGeometries(l), m)); out.position.copy(g.position); out.rotation.copy(g.rotation); out.scale.copy(g.scale); return out;
 }
+
+const label = (word, fill = '#14224f') => canvasTex(512, 220, g => { let z = 150; g.font = `${z}px "Lilita One"`; z = Math.min(z, z * 452 / g.measureText(word).width); drawText(g, word, 256, 112, z, { fill }); });
+/** A word on a chunky block. */
+export function wordTile(word, color, w = 1.95) {
+  const g = group(mesh(G.box(w, w * .46, .34, .13), std(color, { rough: .35, rim: .6 })), mesh(G.box(w * .92, w * .39, .1, .05), std(0xffffff, { rough: .5, rim: .2 }), 0, 0, .16, { cast: false }), mesh(new THREE.PlaneGeometry(w * .9, w * .9 * 220 / 512), new THREE.MeshBasicMaterial({ map: label(word), transparent: true, depthWrite: false }), 0, 0, .225, { cast: false, recv: false })); return g;
+}
+// Word blocks and pizzas are made fresh each round, so free the old ones.
+export const drop = o => { o.traverse(m => { if (m.isMesh) { m.geometry.dispose(); if (m.material.map) { m.material.map.dispose(); m.material.dispose(); } } }); o.removeFromParent(); };

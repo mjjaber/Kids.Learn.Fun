@@ -1,6 +1,6 @@
 // The five harder games of Glow Land:
 // Clock (set the time), Pizza (fractions), Train (build a sentence), Flip (opposites), Tune (repeat a melody).
-import { THREE, V3, C, uni, std, glow, mesh, group, G, shader, lerp, damp, clamp, smooth, sin, cos, abs, PI, TAU, rnd, wait, tween, ease, canvasTex, drawText, textTex, fuse, seeded } from './kit.js';
+import { THREE, V3, C, uni, std, glow, mesh, group, G, shader, lerp, damp, clamp, smooth, sin, cos, abs, PI, TAU, rnd, wait, tween, ease, canvasTex, drawText, textTex, fuse, seeded, wordTile, drop } from './kit.js';
 import { makeClock, makePizza, makeTrain, makeFlip, makeTune, SENTENCES, OPPOSITES, TUNES, shuffle } from './logic.js';
 import { Mini } from './minis.js';
 import { save } from './save.js';
@@ -8,13 +8,6 @@ import { sfx, speak, talking } from './audio.js';
 
 const NIGHT = (low, mid, top) => `c=mix(vec3(${low}),vec3(${mid}),smoothstep(-.35,.05,d.y)); c=mix(c,vec3(${top}),smoothstep(.0,.5,d.y)); vec2 sg=vec2(atan(d.x,-d.z)*46.,d.y*50.),si=floor(sg); vec2 sf=fract(sg)-.5-(vec2(hash(si+1.),hash(si+2.))-.5)*.5; c+=step(.93,hash(si))*smoothstep(.13,.02,length(sf))*(.6+.4*sin(uTime*2.+si.x*5.));`;
 const PINK = 0xff4f9a, BLUE = 0x12a8ff, planeAt = (ray, z) => ray.origin.clone().addScaledVector(ray.direction, (z - ray.origin.z) / ray.direction.z);
-const label = (word, fill = '#14224f') => canvasTex(512, 220, g => { let z = 150; g.font = `${z}px "Lilita One"`; z = Math.min(z, z * 452 / g.measureText(word).width); drawText(g, word, 256, 112, z, { fill }); });
-/** A word on a chunky block. */
-function wordTile(word, color, w = 1.95) {
-  const g = group(mesh(G.box(w, w * .46, .34, .13), std(color, { rough: .35, rim: .6 })), mesh(G.box(w * .92, w * .39, .1, .05), std(0xffffff, { rough: .5, rim: .2 }), 0, 0, .16, { cast: false }), mesh(new THREE.PlaneGeometry(w * .9, w * .9 * 220 / 512), new THREE.MeshBasicMaterial({ map: label(word), transparent: true, depthWrite: false }), 0, 0, .225, { cast: false, recv: false })); return g;
-}
-// Word blocks and pizzas are made fresh each round, so free the old ones.
-const drop = o => { o.traverse(m => { if (m.isMesh) { m.geometry.dispose(); if (m.material.map) { m.material.map.dispose(); m.material.dispose(); } } }); o.removeFromParent(); };
 const wiggle = (o, k = .12) => { const x = o.position.x; return tween(.4, t => { o.position.x = x + sin(t * 28) * k * (1 - t); }); };
 const near = (ray, list, r) => { let best = null, bd = r; for (const o of list) { const d = ray.distanceToPoint(o.g.getWorldPosition(V3())); if (d < bd) { bd = d; best = o; } } return best; };
 
@@ -29,10 +22,10 @@ export class Clock extends Mini {
     const hand = (len, w, c) => { const g = group(mesh(G.shape(s => { s.moveTo(-w, -.35); s.lineTo(-w, len - .5); s.lineTo(-w * 2.6, len - .5); s.lineTo(0, len); s.lineTo(w * 2.6, len - .5); s.lineTo(w, len - .5); s.lineTo(w, -.35); s.closePath(); }, .1, .04).translate(0, len / 2 - .175, 0), std(c, { rough: .3, rim: .5, emissive: c, ei: .15 }))); F.add(g); return g; };
     this.big = hand(2.15, .085, BLUE); this.small = hand(1.32, .13, PINK); this.big.position.z = .24; this.small.position.z = .4; F.add(mesh(G.sphere(.2, 24), gold, 0, 0, .5)); this.bell = group(mesh(G.sphere(.5, 24), gold, 0, 0, 0, { s: [1, 1.1, 1] }), mesh(G.torus(.52, .1, 28), gold, 0, -.3, 0, { r: [PI / 2, 0, 0] })); this.bell.position.set(0, 6.6, -1); F.add(this.bell);
   }
-  enter() { this.start('clock', 5); this.h = 12; this.m = 0; this.last = 0; this.busy = true; this.app.ui.say('Turn the hands!'); wait(1.1).then(() => this.live && this.next()); }
+  enter() { this.start('clock', 5); this.h = 12; this.m = 0; this.last = 0; this.busy = true; this.app.ui.say('What time will it be? Turn the hands!'); wait(1.1).then(() => this.live && this.next()); }
   next() {
-    const q = this.q = makeClock(save.age, this.n, this.last); this.last = q.h; if (this.h === q.h) this.h = q.h % 12 + 1; if (save.age && this.m === q.m) this.m = q.m ? 0 : 20; if (!save.age) this.m = 0; this.ok = { h: false, m: save.age === 0 }; this.tries = 0; this.grab = null; this.busy = false; this.idle = 0; this.mins.forEach(m => { m.visible = save.age > 0; });
-    this.app.ui.question({ text: `<span style="color:#e0287a">${q.h}</span>:<span style="color:#0b84d8">${String(q.m).padStart(2, '0')}</span>`, count: 0 }); speak(q.say);
+    const q = this.q = makeClock(save.age, this.n); this.h = q.from.h; this.m = q.from.m; this.ok = { h: false, m: false }; this.tries = 0; this.grab = null; this.busy = false; this.idle = 0; this.mins.forEach(m => { m.visible = true; });
+    this.app.ui.question({ text: q.text, count: 0 });
   }
   angle(ray) { const p = this.face.worldToLocal(planeAt(ray, this.face.position.z + .3)); return { a: (Math.atan2(p.x, p.y) + TAU) % TAU, r: Math.hypot(p.x, p.y) }; }
   get ah() { return (this.h % 12 + this.m / 60) / 12 * TAU; } get am() { return this.m / 60 * TAU; }
@@ -40,13 +33,13 @@ export class Clock extends Mini {
     if (this.busy) return; const { a, r } = this.angle(ray), off = (x, y) => abs(Math.atan2(sin(x - y), cos(x - y)));
     if (type === 'down') { if (r > 3.4) return; const free = ['h', 'm'].filter(k => !this.ok[k]); if (!free.length) return; const d = { h: off(a, this.ah) + (r > 1.6 ? .5 : 0), m: off(a, this.am) + (r < 1.2 ? .3 : 0) }; this.grab = free.sort((x, y) => d[x] - d[y])[0]; this.moved = false; this.idle = 0; sfx('tap'); }
     if (!this.grab) return;
-    if (type !== 'up') { if (this.grab === 'h') { const h = ((Math.round(a / TAU * 12 - this.m / 60) + 11) % 12 + 12) % 12 + 1; if (h !== this.h) { this.h = h; this.moved = true; sfx('tick'); } } else { const st = save.age === 1 ? 15 : 5, m = Math.round(a / TAU * 60 / st) * st % 60; if (m !== this.m) { this.m = m; this.moved = true; sfx('tick'); } } }
-    if (type === 'up') { const k = this.grab, good = this[k] === this.q[k]; this.grab = null; if (good) this.set(k); else if (this.moved) { this.slips++; this.app.miss(); this.tries++; sfx('bad'); this.app.mango.play('no', .8); speak(this.q.say); } }
+    if (type !== 'up') { if (this.grab === 'h') { const h = ((Math.round(a / TAU * 12 - this.m / 60) + 11) % 12 + 12) % 12 + 1; if (h !== this.h) { this.h = h; this.moved = true; sfx('tick'); } } else { const st = 5, m = Math.round(a / TAU * 60 / st) * st % 60; if (m !== this.m) { this.m = m; this.moved = true; sfx('tick'); } } }
+    if (type === 'up') { const k = this.grab, good = this[k] === this.q[k]; this.grab = null; if (good) this.set(k); else if (this.moved) { this.slips++; this.app.miss(); this.tries++; sfx('bad'); this.app.mango.play('no', .8); } }
   }
   async set(k) { this.ok[k] = true; this.tries = 0; sfx('snap', 4); const h = k === 'h' ? this.small : this.big, c = this.face.position.clone(); tween(.4, t => h.scale.setScalar(1 + sin(t * PI) * .15)); this.app.fx.burst(c.add(V3(sin(k === 'h' ? this.ah : this.am) * 1.5, cos(k === 'h' ? this.ah : this.am) * 1.5, .6)), 16, { color: k === 'h' ? PINK : BLUE, v: 2.5, size: .35, life: .7, kind: 2, k: 2 }); if (this.ok.h && this.ok.m) { this.busy = true; await wait(.15); if (!this.live) return; sfx('bong'); tween(1.4, t => { this.bell.rotation.z = sin(t * 22) * .5 * (1 - t); }); speak(this.q.say); this.round(this.face.position.clone().setZ(1), 5); } }
   update(dt) {
     const { pt, H, W } = this.frame(.2), m = this.app.mango, t = this.t += dt, k = pt ? 1.05 : .98; this.face.position.set(pt ? 0 : W * .06, pt ? H * .03 : -.62, 0); this.face.scale.setScalar(k);
-    const go = (o, a) => { const d = -a - o.rotation.z; o.rotation.z += Math.atan2(sin(d), cos(d)) * (1 - Math.exp(-16 * dt)); }; go(this.small, this.ah); go(this.big, this.am); this.idle += dt; if (this.idle > 9 && !this.busy) { this.idle = 0; speak(this.q.say); }
+    const go = (o, a) => { const d = -a - o.rotation.z; o.rotation.z += Math.atan2(sin(d), cos(d)) * (1 - Math.exp(-16 * dt)); }; go(this.small, this.ah); go(this.big, this.am); this.idle += dt; 
     const pulse = 1 + abs(sin(t * 5)) * .45, hint = !this.busy && this.tries > 1; this.nums.forEach((n, i) => n.scale.setScalar(hint && !this.ok.h && i + 1 === this.q.h ? pulse : 1)); this.mins.forEach((n, i) => n.scale.setScalar(hint && this.ok.h && !this.ok.m && i * 5 === this.q.m ? pulse : 1));
     m.root.scale.setScalar(pt ? .95 : .9); m.root.position.set(pt ? -W * .24 : -W * .33, pt ? -H * .4 : -H * .36, 2); m.root.rotation.y = .5; m.look.set(.5, .5, 0); m.update(dt); this.app.dragon.update(dt, V3(pt ? W * .28 : W * .38, pt ? -H * .33 : -H * .12, 2), -.4); this.sun.follow(V3(0, 0, 0));
   }
@@ -69,22 +62,22 @@ export class Pizza extends Mini {
   next() {
     this.clear(); const q = this.q = makePizza(save.age, this.n), n = q.n; this.coat.color.set([0x2b3a78, 0x8a3fc0, 0x0f8a7a, 0xc23a6a, 0xb8641a][this.n % 5]); const geo = this.slice(n);
     for (let i = 0; i < n; i++) { const g = i ? geo.clone() : geo, a = -(i + .5) / n * TAU; g.rotation.z = a; this.pie.add(g); this.items.push({ g, a, on: false, k: 0, gone: 0 }); } this.pie.scale.setScalar(.01); sfx('whoosh'); tween(.6, t => this.pie.scale.setScalar(Math.max(.01, ease.back(t))), ease.lin); this.busy = false; this.idle = 0;
-    this.ask(); speak(q.say);
+    this.ask();
   }
   pointer(type, ray) {
-    if (type !== 'down' || this.busy) return; const p = planeAt(ray, .1).sub(this.pie.position).divideScalar(this.size || 1), r = Math.hypot(p.x, p.y); if (r > 3 || r < .1) return; const a = ((PI / 2 - Math.atan2(p.y, p.x)) % TAU + TAU) % TAU, s = this.items[Math.min(this.items.length - 1, a / TAU * this.items.length | 0)]; s.on = !s.on; this.idle = 0; const n = this.items.filter(i => i.on).length; sfx('pop', n); if (!this.q.p && s.on) speak(String(n)); this.app.ui.cta(n ? 'Give' : null, 0x18b56b, () => this.give());
+    if (type !== 'down' || this.busy) return; const p = planeAt(ray, .1).sub(this.pie.position).divideScalar(this.size || 1), r = Math.hypot(p.x, p.y); if (r > 3 || r < .1) return; const a = ((PI / 2 - Math.atan2(p.y, p.x)) % TAU + TAU) % TAU, s = this.items[Math.min(this.items.length - 1, a / TAU * this.items.length | 0)]; s.on = !s.on; this.idle = 0; const n = this.items.filter(i => i.on).length; sfx('pop', n); this.app.ui.cta(n ? 'Give' : null, 0x18b56b, () => this.give());
   }
-  ask(label) { const { q } = this; this.app.ui.question({ label, text: q.p ? `<span class="fr"><i>${q.p}</i><i>${q.q}</i></span>` : q.text, count: 0 }); }
+  ask(label = `${this.q.n} slices in all`) { this.app.ui.question({ label, text: this.q.text.replace(/(\d+)\/(\d+)/g, '<span class="fr"><i>$1</i><i>$2</i></span>'), count: 0 }); }
   async give() {
     if (this.busy || !this.live) return; const n = this.items.filter(i => i.on).length, { app, q } = this;
-    if (n !== q.need) { this.slips++; this.app.miss(); sfx('bad'); wiggle(this.guest, .15); app.mango.play('no', .9); speak(n > q.need ? 'Too many slices!' : 'Not enough slices!'); this.ask(n > q.need ? 'Too many!' : 'Not enough!'); if (q.p && this.slips > 1) this.show = 3; this.app.ui.cta('Give', 0x18b56b, () => this.give()); return; }
+    if (n !== q.need) { this.slips++; this.app.miss(); sfx('bad'); wiggle(this.guest, .15); app.mango.play('no', .9); speak(n > q.need ? 'Too many slices!' : 'Not enough slices!'); this.ask(n > q.need ? 'Too many!' : 'Not enough!'); if (this.slips > 1) this.ask(`That is ${q.need} slices`); this.app.ui.cta('Give', 0x18b56b, () => this.give()); return; }
     this.busy = true; app.ui.cta(null); app.ui.say('Yummy!'); const to = this.guest.position.clone().add(V3(0, 1.2 * this.guest.scale.x, .8)); this.items.filter(i => i.on).forEach((s, j) => { s.gone = 1; const a = s.g.position.clone(), b = this.pie.worldToLocal(to.clone()); wait(j * .09).then(() => tween(.5, t => { s.g.position.lerpVectors(a, b, t); s.g.position.y += sin(t * PI) * .8; s.g.position.z += sin(t * PI); s.g.scale.setScalar(Math.max(.01, 1 - t * .85)); if (t === 1) { s.g.visible = false; sfx('pop', j); } })); });
     await wait(.35 + q.need * .09); if (!this.live) return; tween(.8, t => { this.jump = abs(sin(t * PI * 2)) * .5; }, ease.lin); this.round(to, 5);
   }
   update(dt) {
     const { pt, H, W } = this.frame(.2), m = this.app.mango, t = this.t += dt, k = this.size = pt ? 1.06 : .84; this.pie.position.set(0, pt ? H * .07 : -.32, 0); this.pan.position.copy(this.pie.position); this.pan.scale.setScalar(k); if (this.pie.scale.x > .99) this.pie.scale.setScalar(k);
-    this.show = Math.max(0, (this.show || 0) - dt); this.items.forEach((s, i) => { if (s.gone) return; const h = this.show > 0 && this.q.q ? (i * this.q.q / this.q.n | 0) % 2 * .14 : 0; s.k = damp(s.k, s.on ? 1 : 0, 14, dt); s.g.position.set(-sin(s.a) * (s.k * .32 + h), cos(s.a) * (s.k * .32 + h), s.k * .5); s.g.scale.setScalar(1 + s.k * .04); });
-    this.idle += dt; if (this.idle > 9 && !this.busy) { this.idle = 0; speak(this.q.say); }
+    this.items.forEach((s, i) => { if (s.gone) return; s.k = damp(s.k, s.on ? 1 : 0, 14, dt); s.g.position.set(-sin(s.a) * s.k * .32, cos(s.a) * s.k * .32, s.k * .5); s.g.scale.setScalar(1 + s.k * .04); });
+    
     const gy = pt ? -H * .37 : -H * .36; this.guest.scale.setScalar(pt ? .95 : 1.05); this.guest.position.set(pt ? W * .26 : W * .34, gy + (this.jump || 0) + abs(sin(t * 2.2)) * .05, 1); this.guest.rotation.set(0, -.4, sin(t * 2) * .04); m.root.scale.setScalar(pt ? .85 : .95); m.root.position.set(pt ? -W * .28 : -W * .34, gy, 1); m.root.rotation.y = .45; m.look.set(.6, .3, 0); m.update(dt); this.app.dragon.update(dt, V3(pt ? -W * .05 : -W * .2, gy + 2.2, 0), 0); this.sun.follow(V3(0, 0, 0));
   }
 }
@@ -98,22 +91,22 @@ export class Train extends Mini {
     this.car = fuse(group(mesh(G.box(2.06, .5, 1, .1), std(0x8b5cff, { rough: .4, rim: .7 }), 0, .45, 0), mesh(G.box(2.12, .12, 1.06, .05), gold, 0, .7, 0), mesh(G.box(.4, .1, .2, .03), dark, -1.14, .25, 0))); const rail = group(mesh(G.box(80, .1, .12, .03), std(0xb9c4ff, { metal: .6, rough: .3 }), 0, -.22, .56), mesh(G.box(80, .1, .12, .03), std(0xb9c4ff, { metal: .6, rough: .3 }), 0, -.22, -.4)); for (let i = 0; i < 80; i++) rail.add(mesh(G.box(.34, .1, 1.5, .03), std(0x7a5a9a, { rough: .9 }), i - 40, -.32, .1)); 
     this.rail = fuse(rail); this.bank = mesh(G.box(80, .85, 3.4, .3), std(0x2f9a7a, { rough: .95, rim: .4 }), 0, 0, -.7); this.scene.add(this.rail, this.bank); this.tray = group(); this.scene.add(this.tray); this.cars = []; this.items = []; this.x = 20;
   }
-  enter() { this.start('train', 4); this.set = shuffle(SENTENCES[save.age]).slice(0, 4); this.app.ui.say('Put the words in order!'); this.x = 20; wait(1.2).then(() => this.live && this.next()); }
+  enter() { this.start('train', 4); this.set = shuffle(SENTENCES[save.age]).slice(0, 4); this.app.ui.say('Build the sentence! Two words do not belong.'); this.x = 20; wait(1.2).then(() => this.live && this.next()); }
   clear() { this.items.forEach(i => drop(i.g)); this.cars.forEach(c => this.train.remove(c)); this.cars = []; this.items = []; }
   title() { const { words } = this.q; this.app.ui.question({ text: `<span class="sent">${words.map((w, i) => i < this.i ? w : i === this.i ? '<b class="gap"></b>' : '<b class="gap dim"></b>').join(' ')}</span>`, count: 0 }); }
   next() {
-    this.clear(); this.text = this.set[this.n]; const q = this.q = makeTrain(save.age, this.text); this.i = 0; this.bye = false; this.x = 14; q.words.forEach((_, i) => { const c = group(this.car.clone()); c.w = [-.6, .6].map(x => { const w = this.wheel.clone(); w.position.set(x, .12, .56); c.add(w); return w; }); c.position.x = 2.45 + i * 2.3; this.train.add(c); this.cars.push(c); });
-    const col = [0xff5d8f, 0x2aa9ff, 0xffa62b, 0x2fbf71, 0x8b5cff]; this.items = q.mix.map((w, i) => { const g = wordTile(w, col[i % 5]); g.position.set(0, -14, .6); this.tray.add(g); return { g, w, i, in: true }; }); this.title(); this.busy = false; this.idle = 0; sfx('toot'); speak(this.text);
+    this.clear(); const q = this.q = makeTrain(save.age, this.set[this.n]); this.text = q.text; this.i = 0; this.bye = false; this.x = 14; q.words.forEach((_, i) => { const c = group(this.car.clone()); c.w = [-.6, .6].map(x => { const w = this.wheel.clone(); w.position.set(x, .12, .56); c.add(w); return w; }); c.position.x = 2.45 + i * 2.3; this.train.add(c); this.cars.push(c); });
+    const col = [0xff5d8f, 0x2aa9ff, 0xffa62b, 0x2fbf71, 0x8b5cff]; this.items = q.mix.map((w, i) => { const g = wordTile(w, col[i % 5]); g.position.set(0, -14, .6); this.tray.add(g); return { g, w, i, in: true }; }); this.title(); this.busy = false; this.idle = 0; sfx('toot');
   }
-  spot(i) { const { pt, W, H } = this.dims(), n = this.items.length, per = pt ? 3 : n > 5 ? 4 : n, r = i / per | 0, c = i % per, k = Math.min(per, n - r * per); return V3((c - (k - 1) / 2) * 2.12, (pt ? -H * .17 : n > 5 ? -H * .19 : -H * .25) - r * 1.12, .6); }
-  pointer(type, ray) { if (type !== 'down' || this.busy) return; const it = near(ray, this.items.filter(o => o.in), 1.05); if (it) this.pick(it); else if (planeAt(ray, 0).y > this.train.position.y - .3) { this.idle = 0; speak(this.text); } }
+  spot(i) { const { pt, W, H } = this.dims(), n = this.items.length, per = pt ? 3 : n > 8 ? 5 : n > 5 ? 4 : n, r = i / per | 0, c = i % per, k = Math.min(per, n - r * per); return V3((c - (k - 1) / 2) * 2.12, (pt ? -H * .17 : n > 5 ? -H * .19 : -H * .25) - r * 1.12, .6); }
+  pointer(type, ray) { if (type !== 'down' || this.busy) return; const it = near(ray, this.items.filter(o => o.in), 1.05); if (it) this.pick(it); }
   async pick(it) {
-    const { words } = this.q; this.idle = 0; if (it.w !== words[this.i]) { this.slips++; this.app.miss(); this.tries = (this.tries || 0) + 1; sfx('bad'); this.app.mango.play('no', .7); wiggle(it.g); speak(it.w.toLowerCase()); return; }
-    const car = this.cars[this.i], last = ++this.i === words.length; it.in = false; this.tries = 0; speak(it.w.toLowerCase()); sfx('snap', this.i); this.title(); if (last) this.busy = true; const a = it.g.position.clone(); car.attach(it.g); const p = it.g.position.clone(), b = V3(0, 1.18, .1); tween(.45, t => { it.g.position.lerpVectors(p, b, t); it.g.position.y += sin(t * PI) * .9; it.g.rotation.z = sin(t * PI) * .2; if (t === 1) this.app.fx.burst(it.g.getWorldPosition(V3()), 10, { color: 0xffd23f, v: 2.5, size: .3, life: .6, kind: 2, k: 2 }); }); void a;
+    const { words } = this.q; this.idle = 0; if (it.w !== words[this.i]) { this.slips++; this.app.miss(); this.tries = (this.tries || 0) + 1; sfx('bad'); this.app.mango.play('no', .7); wiggle(it.g); return; }
+    const car = this.cars[this.i], last = ++this.i === words.length; it.in = false; this.tries = 0; sfx('snap', this.i); this.title(); if (last) this.busy = true; const a = it.g.position.clone(); car.attach(it.g); const p = it.g.position.clone(), b = V3(0, 1.18, .1); tween(.45, t => { it.g.position.lerpVectors(p, b, t); it.g.position.y += sin(t * PI) * .9; it.g.rotation.z = sin(t * PI) * .2; if (t === 1) this.app.fx.burst(it.g.getWorldPosition(V3()), 10, { color: 0xffd23f, v: 2.5, size: .3, life: .6, kind: 2, k: 2 }); }); void a;
     if (!last) return; await wait(.5); if (!this.live) return; speak(this.text); for (const c of this.cars) { tween(.4, t => { c.position.y = sin(t * PI) * .35; }, ease.lin); await wait(.11); if (!this.live) return; } for (let i = 0; i < 20 && talking(); i++) await wait(.1); if (!this.live) return; sfx('toot'); await wait(.1); this.bye = true; this.round(V3(0, 1.5, 1), 6);
   }
   update(dt) {
-    const { pt, H, W } = this.frame(.2), m = this.app.mango, t = this.t += dt, n = this.cars.length, len = 2.4 + n * 2.3, y = pt ? H * .08 : H * .06; this.idle += dt; if (this.idle > 10 && !this.busy) { this.idle = 0; speak(this.text); }
+    const { pt, H, W } = this.frame(.2), m = this.app.mango, t = this.t += dt, n = this.cars.length, len = 2.4 + n * 2.3, y = pt ? H * .08 : H * .06; this.idle += dt; 
     // keep the next empty carriage in view
     const fit = len + 1 < W, focus = 2.45 + Math.min(this.i ?? 0, n - 1) * 2.3, goal = this.bye ? -W / 2 - len - 6 : fit ? -len / 2 + 1.35 : Math.min(-W / 2 + 1.7, W * .16 - focus), x0 = this.x; if (this.bye) this.x -= dt * (3 + (this.v = Math.min(22, (this.v || 0) + dt * 26))); else { this.v = 0; this.x = damp(this.x, goal, 3.2, dt); } const dx = this.x - x0; this.train.position.set(this.x, y + abs(sin(this.x * 3)) * .03, 0); for (const w of [...this.spin, ...this.cars.flatMap(c => c.w)]) w.rotation.z -= dx / .3; this.rail.position.set(0, y, 0); this.bank.position.y = y - .78;
     if ((abs(dx) > dt * .8 ? 9 : 2) * dt > Math.random()) this.app.fx.emit(this.x - .75, y + 1.8, 0, { v: .25, vy: 1.3, color: 0xe8ecff, size: .5, life: 1.3, k: .35 });
@@ -135,12 +128,10 @@ export class Flip extends Mini {
   enter() { this.start('flip', 5); this.set = shuffle(OPPOSITES[save.age]).slice(0, 5); this.act = 'none'; this.s = this.k = 0; this.on = 0; this.app.ui.say('Find the opposite!'); wait(1).then(() => this.live && this.next()); }
   clear() { this.items.forEach(i => drop(i.g)); this.items = []; this.app.mango.mouth.rotation.z = 0; }
   async next() {
-    this.clear(); const q = this.q = makeFlip(save.age, this.set[this.n]); this.act = q.act; this.k = this.s = q.side; this.on = 0; this.busy = false; this.idle = 0; const col = [0xff5d8f, 0x2aa9ff, 0xffa62b]; this.items = q.options.map((w, i) => { const g = wordTile(w, col[i], 2.05); g.position.set(0, -14, 1.5); this.tray.add(g); return { g, w, i, up: 0 }; });
-    this.app.ui.question({ label: 'Opposite of', text: q.show, count: 0 }); speak(`What is the opposite of ${q.show}?`); const n = this.n;
-    // read the choices aloud for children who cannot read yet
-    if (save.age < 2) { await wait(1.4); for (let i = 0; i < 25 && talking(); i++) await wait(.1); for (const o of this.items) { if (!this.live || this.n !== n || this.busy || this.idle < 1) return; o.up = 1; speak(o.w); await wait(.9); } }
+    this.clear(); const q = this.q = makeFlip(save.age, this.set[this.n]); this.act = q.act; this.k = this.s = q.side; this.on = 0; this.busy = false; this.idle = 0; const col = [0xff5d8f, 0x2aa9ff, 0xffa62b, 0x2fbf71]; this.items = q.options.map((w, i) => { const g = wordTile(w, col[i], 2.35); g.position.set(0, -14, 1.5); this.tray.add(g); return { g, w, i, up: 0 }; });
+    this.app.ui.question({ label: 'Opposite of', text: q.show, count: 0 }); 
   }
-  spot(i) { const { pt, H } = this.dims(), n = this.items.length; return pt && n > 2 ? V3((i % 2 ? 1 : -1) * (i === 2 ? 0 : 1.2), -H * .27 - (i / 2 | 0) * 1.2, 1.5) : V3((i - (n - 1) / 2) * (pt ? 2.4 : 2.6), -H * (pt ? .3 : .37), 1.5); }
+  spot(i) { const { pt, H } = this.dims(), n = this.items.length; return pt ? V3((i % 2 ? 1 : -1) * 1.5, -H * .25 - (i / 2 | 0) * 1.4, 1.5) : V3((i - (n - 1) / 2) * 2.55, -H * .3, 1.5); }
   pointer(type, ray) { if (type !== 'down' || this.busy) return; const it = near(ray, this.items, 1.15); if (it) this.pick(it); }
   async pick(it) {
     this.idle = 0; if (it.w !== this.q.answer) { this.slips++; this.app.miss(); sfx('bad'); this.app.mango.play('no', .8); wiggle(it.g); speak(it.w); return; }

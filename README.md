@@ -2,10 +2,10 @@
 
 **Mango and the Magic Door**: a 3D learning adventure for phones and tablets (demo).
 
-**Sky Island** has seven games: three for math (pink), three for English (blue) and a toy
-builder (orange). The first win in each game gives a key. Any five keys open the magic door.
+**Sky Island** has seven games: three for math (pink), three for English (blue) and a
+number puzzle (orange). It is made for ages 10 and up. The first win in each game gives a key. Any five keys open the magic door.
 
-Behind it is **Glow Land**, a glowing night world with five harder games: telling time,
+Behind it is **Glow Land**, a glowing night world with five harder games: working out times,
 pizza fractions, building sentences, opposites and repeating a melody. Its five keys open
 a giant treasure with 500 coins and a glowing fur colour that is not for sale.
 
@@ -16,7 +16,7 @@ Grown-ups can open Glow Land straight away from the settings button.
 There is no build step. Serve the folder and open it:
 
     npm start        # http://localhost:8080
-    npm test         # checks the questions, toys, path-finding and shop rules
+    npm test         # checks the questions, puzzles, path-finding and shop rules
 
 It also works on any static host, such as GitHub Pages.
 
@@ -26,16 +26,15 @@ Touch the ground to run there. Everything else is a tap. Arrow keys work on a co
 ## Where things are
 | File | What it holds |
 |---|---|
-| `src/logic.js` | Questions, word lists, sentences, toy shapes, shop prices. **Edit content here.** |
+| `src/logic.js` | Questions, word lists, clues, sentences, shop prices. **Edit content here.** |
 | `src/hub.js` | Both worlds: places, land, sky, walking, keys (`WORLDS` and `AIR` hold what differs) |
 | `src/door.js` | The magic door, the giant treasure and the keys |
 | `src/glowland.js` | Mushrooms and crystals of Glow Land |
 | `src/intro.js` | The opening story, the hands-on lesson, and the arrival in Glow Land |
-| `src/run.js`, `src/bay.js`, `src/build.js` | The math, spelling and toy worlds |
-| `src/minis.js` | Hungry Monster, Lily Hop, Letter Catch, Word Pairs |
+| `src/run.js`, `src/bay.js`, `src/blast.js` | The math race, spelling and Gem Blast |
+| `src/minis.js` | Hungry Monster, Lily Hop, Word Catch, Match Up |
 | `src/glowgames.js` | Clock Tower, Pizza Party, Word Train, Opposites, Singing Mushrooms |
 | `src/path.js` | How Mango walks around things |
-| `src/things.js` | The 3D pictures for words |
 | `src/mango.js` | Mango, hats, the pet dragon |
 | `src/engine.js`, `src/kit.js` | Renderer, effects and building blocks |
 | `src/audio.js`, `src/save.js`, `src/ui.js` | Sound and voice, saved progress, buttons |

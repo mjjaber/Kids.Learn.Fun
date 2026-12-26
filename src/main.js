@@ -4,7 +4,7 @@ import { Mango, Dragon, makeHat } from './mango.js';
 import { Hub } from './hub.js';
 import { Run } from './run.js';
 import { Bay } from './bay.js';
-import { Build } from './build.js';
+import { Blast } from './blast.js';
 import { Feed, Pads, Catch, Pairs } from './minis.js';
 import { Clock, Pizza, Train, Flip, Tune } from './glowgames.js';
 import { story, arrive } from './intro.js';
@@ -13,7 +13,7 @@ import { ITEMS } from './logic.js';
 import { save, store } from './save.js';
 import { unlock, sfx, setTheme, loadVoice, pump, speak, talking } from './audio.js';
 
-const canvas = document.getElementById('c'), CLS = { math: Run, words: Bay, build: Build, feed: Feed, pads: Pads, catch: Catch, pairs: Pairs, clock: Clock, pizza: Pizza, train: Train, flip: Flip, tune: Tune }, THEME = { hub: 'hub', glow: 'glow', clock: 'glow', pizza: 'build', train: 'build', flip: 'words', tune: 'none', math: 'math', words: 'words', build: 'build', feed: 'build', pads: 'words', catch: 'hub', pairs: 'words' };
+const canvas = document.getElementById('c'), CLS = { math: Run, words: Bay, build: Blast, feed: Feed, pads: Pads, catch: Catch, pairs: Pairs, clock: Clock, pizza: Pizza, train: Train, flip: Flip, tune: Tune }, THEME = { hub: 'hub', glow: 'glow', clock: 'glow', pizza: 'build', train: 'build', flip: 'words', tune: 'none', math: 'math', words: 'words', build: 'math', feed: 'build', pads: 'words', catch: 'hub', pairs: 'words' };
 const app = window.game = { keys: {}, worlds: {}, key: 'hub', newKey: null, earned: 0, streak: 0, mult: 1, save };
 const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r)));
 

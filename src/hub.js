@@ -14,8 +14,8 @@ export const WORLDS = {
   hub: {
     R: 36, wave: [1.7, 1.1, 1, 2], seed: 40, need: 5, goal: 'door', order: ['math', 'words', 'feed', 'catch', 'pads', 'pairs', 'build'],
     places: {
-      math: { ...at(-9, -7, MATH), label: 'Comet Run' }, words: { ...at(9, -7, ENGLISH), label: 'Bubble Bay' }, build: { ...at(-14, -21, TOYS, null, 'math'), label: 'Toy Builder' }, feed: { ...at(-24, -9, MATH, null, 'math'), label: 'Hungry Monster' },
-      pads: { ...at(-21, 9, MATH), label: 'Lily Hop' }, catch: { ...at(24, -10, ENGLISH, null, 'words'), label: 'Letter Catch' }, pairs: { ...at(21, 9, ENGLISH), label: 'Word Pairs' }, shop: { ...at(8.5, 8, SHOP), label: 'Hat Shop' }, door: { ...at(0, -15, [0x5a4be0, 0xb8fff0]), label: 'Magic Door' },
+      math: { ...at(-9, -7, MATH), label: 'Comet Run' }, words: { ...at(9, -7, ENGLISH), label: 'Bubble Bay' }, build: { ...at(-14, -21, TOYS, null, 'math'), label: 'Gem Blast' }, feed: { ...at(-24, -9, MATH, null, 'math'), label: 'Hungry Monster' },
+      pads: { ...at(-21, 9, MATH), label: 'Lily Hop' }, catch: { ...at(24, -10, ENGLISH, null, 'words'), label: 'Word Catch' }, pairs: { ...at(21, 9, ENGLISH), label: 'Match Up' }, shop: { ...at(8.5, 8, SHOP), label: 'Hat Shop' }, door: { ...at(0, -15, [0x5a4be0, 0xb8fff0]), label: 'Magic Door' },
     },
     pond: V3(-9, 0, 9), chests: [[0, -28], [-23, -20], [15, -22], [-30, 1], [30, 1], [-9, 24], [9, 24]],
     coins: [[-4.6, 3], [4.6, 3], [-16.5, -8], [16.5, -8], [-14, 5], [14, 5], [0, 16], [-24, -2], [24, -2], [-8, -23], [8, -20], [0, -7]],
@@ -120,7 +120,7 @@ const badge = (key, p) => {
     g.fillStyle = 'rgba(16,26,60,.28)'; g.beginPath(); g.arc(128, 138, 108, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(128, 126, 108, 0, TAU); g.fill(); g.fillStyle = '#' + C(p.c).getHexString(); g.beginPath(); g.arc(128, 126, 92, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.ellipse(128, 78, 66, 32, 0, 0, TAU); g.fill();
     if (key === 'math') drawText(g, '1+2', 128, 128, 88); if (key === 'words') drawText(g, 'ABC', 128, 128, 84);
     const poly = (pts, f) => { g.fillStyle = f; g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.fill(); };
-    if (key === 'build') { poly([[128, 58], [172, 120], [84, 120]], '#fff'); g.fillStyle = '#fff'; g.fillRect(74, 134, 48, 48); g.beginPath(); g.arc(160, 158, 26, 0, TAU); g.fill(); }
+    if (key === 'build') { poly([[88, 72], [168, 72], [198, 112], [128, 196], [58, 112]], '#fff'); poly([[104, 112], [152, 112], [128, 172]], '#ffd76a'); }
     const N = (s, z) => drawText(g, s, 128, 128, z); if (key === 'pads') N('2,4', 92);
     if (key === 'feed') { g.fillStyle = '#fff'; for (const x of [98, 158]) { g.beginPath(); g.arc(x, 98, 24, 0, TAU); g.fill(); } g.beginPath(); g.arc(128, 132, 54, 0, PI); g.fill(); g.fillStyle = '#7a1040'; for (const x of [100, 160]) { g.beginPath(); g.arc(x, 101, 11, 0, TAU); g.fill(); } g.beginPath(); g.arc(128, 142, 36, 0, PI); g.fill(); }
     if (key === 'catch') { drawText(g, 'A', 128, 96, 86); g.strokeStyle = '#fff'; g.lineWidth = 15; g.lineCap = 'round'; g.beginPath(); g.arc(128, 122, 58, .25, PI - .25); g.stroke(); }
