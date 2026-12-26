@@ -105,7 +105,7 @@ export class Particles {
 }
 
 /** Sky dome. `body` writes vec3 c from the direction d. */
-export function sky(body, uniforms) { const m = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), shader('', `${uniforms?._decl ?? ''} void main(){ vec3 d=normalize(vW-cameraPosition); vec3 c; ${body} gl_FragColor=vec4(c,1.); }`, {}, { side: THREE.BackSide, depthWrite: false })); m.material.uniforms.uBend = uni(new THREE.Vector2()); m.renderOrder = -10; m.frustumCulled = false; m.onBeforeRender = (r, s, cam) => { m.position.copy(cam.position); m.updateMatrixWorld(); }; return m; }
+export function sky(body, uniforms) { const m = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), shader('', `${uniforms?._decl ?? ''} void main(){ vec3 d=normalize(vW-cameraPosition); vec3 c; ${body} gl_FragColor=vec4(c,1.); }`, uniforms?.u ?? {}, { side: THREE.BackSide, depthWrite: false })); m.material.uniforms.uBend = uni(new THREE.Vector2()); m.renderOrder = -10; m.frustumCulled = false; m.onBeforeRender = (r, s, cam) => { m.position.copy(cam.position); m.updateMatrixWorld(); }; return m; }
 export function envFrom(renderer, skyMesh) { const s = new THREE.Scene(); const c = skyMesh.clone(); c.onBeforeRender = () => {}; s.add(c); const p = new THREE.PMREMGenerator(renderer); const t = p.fromScene(s, .02, .1, 1000).texture; p.dispose(); return t; }
 
 /** Sun + sky light, the same set in every scene so shaders are shared. */

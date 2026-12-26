@@ -1,30 +1,51 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeQuestion, makeLetters, makeBoard, trace, WORDS, buy } from '../src/logic.js';
+import { makeQuestion, makeLetters, WORDS, makeFeed, makeHops, makeCatch, TOYS, outline, buy } from '../src/logic.js';
+import { findPath, clearLine, isFree } from '../src/path.js';
 
 test('every math question has one right answer among three different options', () => {
-  for (let age = 0; age < 3; age++) for (let lv = 0; lv < 4; lv++) for (let i = 0; i < 2000; i++) {
-    const q = makeQuestion(age, lv);
-    assert.equal(new Set(q.options).size, 3); assert.ok(q.options.includes(q.answer)); assert.ok(q.options.every(o => o >= 0));
-    if (q.text) assert.equal(eval(q.text.replace('−', '-').replace('×', '*').replace('÷', '/')), q.answer);
-    else assert.equal(q.count, q.answer);
+  for (let age = 0; age < 3; age++) for (let road = 0; road < 3; road++) for (let lv = 0; lv < 4; lv++) for (let i = 0; i < 1500; i++) {
+    const q = makeQuestion(age, road, lv), where = JSON.stringify(q);
+    assert.equal(new Set(q.options).size, 3, where); assert.ok(q.options.includes(q.answer), where); assert.ok(q.options.every(o => o >= 0 && Number.isInteger(o)), where);
+    if (q.count) assert.equal(q.count, q.answer);
+    else if (q.text.includes('=')) { const [l, r] = q.text.replace('?', q.answer).replace('\u2212', '-').replace('\u00d7', '*').replace('\u00f7', '/').split('='); assert.equal(eval(l), eval(r), where); }
+    else if (q.text.includes(',')) { const n = q.text.replace('?', q.answer).split(',').map(Number); n.slice(1).forEach((v, k) => assert.equal(v - n[k], n[1] - n[0], where)); }
+    else assert.equal(q.answer, Math.max(...q.options), where);
   }
 });
 test('letter bubbles can always spell the word', () => {
   WORDS.flat().forEach(w => { const l = makeLetters(w, w.length + 2); assert.equal(l.length, w.length + 2); for (const c of w) { const i = l.indexOf(c); assert.ok(i >= 0); l.splice(i, 1); } });
 });
-test('light boards start unsolved and can be solved by turning mirrors', () => {
-  for (let age = 0; age < 3; age++) for (let round = 0; round < 3; round++) for (let i = 0; i < 150; i++) {
-    const b = makeBoard(age, round), ms = b.cells.flat().filter(c => c?.t === 'm');
-    assert.equal(trace(b).solved, false);
-    let ok = false;
-    for (let mask = 0; mask < 1 << ms.length && !ok; mask++) { ms.forEach((c, k) => { c.o = mask >> k & 1; }); ok = trace(b).solved; }
-    assert.ok(ok);
+test('toy pieces fit on the board and do not cover each other', () => {
+  const inPoly = (pts, x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [a, b] = pts[i], [d, e] = pts[j]; if (b > y !== e > y && x < (d - a) * (y - b) / (e - b) + a) c = !c; } return c; };
+  TOYS.flat().forEach(t => {
+    const polys = t.p.map(([k, w, h, x, y, , turn = 0, flip]) => outline(k, w, h).map(([a, b]) => { if (flip) a = -a; for (let i = 0; i < turn; i++) [a, b] = [-b, a]; return [a + x, b + y]; }));
+    polys.flat().forEach(([x, y]) => assert.ok(Math.abs(x) <= 2.75 && Math.abs(y) <= 2.75, `${t.name} leaves the board at ${x},${y}`));
+    const area = t.p.map(() => 0), over = {}; for (let x = -2.75; x < 2.75; x += .05) for (let y = -2.75; y < 2.75; y += .05) { const hit = polys.map((p, i) => inPoly(p, x + .013, y + .017) ? i : -1).filter(i => i >= 0); hit.forEach(i => area[i]++); if (hit.length > 1) over[hit.slice(0, 2)] = (over[hit.slice(0, 2)] || 0) + 1; }
+    for (const [k, n] of Object.entries(over)) { const [a, b] = k.split(',').map(Number); assert.ok(n / Math.min(area[a], area[b]) < .06, `${t.name}: pieces ${k} overlap ${(100 * n / Math.min(area[a], area[b])).toFixed(0)}%`); }
+  });
+});
+test('Mango can walk around the egg, and to any spot, without touching a solid', () => {
+  const inside = (x, z) => Math.hypot(x, z) < 16, solids = [{ x: 0, z: -1.5, r: 1.9 }, { x: -9.3, z: 6.2, r: 3 }, { x: 0, z: -3.6, r: .5 }, { x: 2.3, z: -.8, r: .5 }, { x: -2.3, z: -.8, r: .5 }];
+  let blocked = 0; const pt = () => ({ x: Math.random() * 30 - 15, z: Math.random() * 30 - 15 }), check = (a, b) => { const p = findPath(a, b, solids, inside); assert.ok(p.length); let at = a; for (const q of p) { assert.ok(clearLine(at, q, solids, inside, .5)); at = q; } if (p.length > 1) blocked++; return at; };
+  const e = check({ x: 0, z: 7 }, { x: 0, z: -8.8 }); assert.ok(Math.hypot(e.x, e.z + 8.8) < .01); assert.equal(blocked, 1);
+  for (let i = 0; i < 400; i++) { const a = pt(), b = pt(); if (!isFree(a.x, a.z, solids, inside, .62)) continue; const e = check(a, b); if (isFree(b.x, b.z, solids, inside, .62)) assert.ok(Math.hypot(e.x - b.x, e.z - b.z) < .01); }
+});
+test('the small games can always be won', () => {
+  for (let age = 0; age < 3; age++) for (let round = 0; round < 5; round++) for (let i = 0; i < 500; i++) {
+    const f = makeFeed(age, round); assert.equal(f.items.length, 6); assert.ok(f.items.every(v => v > 0), JSON.stringify(f)); let ok = false; for (let m = 1; m < 64; m++) ok ||= f.items.reduce((s, v, k) => s + (m >> k & 1 ? v : 0), 0) === f.target; assert.ok(ok, JSON.stringify(f)); assert.ok(age || f.items.every(v => v <= 3), JSON.stringify(f));
+    const h = makeHops(age, round % 4); assert.equal(h.rows.length, 8); h.rows.forEach((o, k) => { assert.equal(new Set(o).size, 3); assert.ok(o.includes(h.start + h.by * (k + 1))); });
+    makeCatch(age).forEach(q => { assert.ok(q.good.length >= 2 && q.bad.length > 3); });
   }
 });
 test('shop never lets coins go below zero or charges twice', () => {
-  const s = { coins: 25, owned: ['none'], hat: 'none' };
-  assert.equal(buy(s, 'crown'), 'poor'); assert.equal(s.coins, 25);
+  const s = { coins: 155, owned: ['none'], hat: 'none' };
+  assert.equal(buy(s, 'crown'), 'poor'); assert.equal(s.coins, 155);
   assert.equal(buy(s, 'propeller'), 'bought'); assert.equal(s.coins, 5);
   assert.equal(buy(s, 'propeller'), 'worn'); assert.equal(s.coins, 5);
+});
+test('every spoken line has a recording', async () => {
+  const { voiceLines } = await import('../tools/voice-lines.mjs'), { readFileSync } = await import('node:fs'), lines = voiceLines();
+  const missing = Object.entries(lines).flatMap(([pack, l]) => { const have = JSON.parse(readFileSync(new URL(`../voice/${pack}.json`, import.meta.url))); return l.filter(t => !have[t]); });
+  assert.deepEqual(missing, []);
 });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Mango and the Sky Egg</title>
-<meta name="claude:search" content="A 3D learning adventure game for kids, in the spirit of classic edutainment games such as JumpStart. Guide Mango, a fuzzy creature, around a floating island, then play a math space race, a spelling game with letter bubbles and a light-beam puzzle. Earn coins, buy hats and hatch a baby dragon. Made for touch on phones and tablets.">
+<meta name="claude:search" content="A 3D learning adventure game for kids, in the spirit of classic edutainment games such as JumpStart. Guide Mango, a fuzzy creature, around a big floating island and find seven games: a math space race, feeding a monster numbers, lily pad counting, spelling with bubbles, catching letters, a word memory game and a shape toy builder. A friendly voice reads everything aloud. Earn coins, buy hats, hatch a dragon. For touch on phones and tablets.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1c4d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,7 +32,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 #dots i{width:15px;height:15px;border-radius:50%;background:rgba(255,255,255,.35);transition:.3s}
 #dots i.on{background:var(--sun);transform:scale(1.2);box-shadow:0 0 14px var(--sun)}
 #q{left:50%;top:calc(76px + var(--st));transform:translateX(-50%);background:#fff;border-radius:26px;box-shadow:0 7px 0 rgba(20,34,79,.25);padding:8px 28px 6px;font-size:clamp(46px,9vmin,68px);line-height:1.15;white-space:nowrap;animation:drop .4s cubic-bezier(.3,1.6,.5,1)}
-#q b{font-weight:400;color:var(--go)}
+#q b{font-weight:400;color:var(--go)}#q small{display:block;font-size:20px;text-align:center;color:#5a689a;line-height:1.3}#q .gap{display:inline-block;width:.9em;border-bottom:.1em solid #b9c4e2;margin:0 .12em}
 #q .stars{display:grid;gap:6px;padding:8px 0}
 #q .stars svg{width:clamp(36px,8vmin,50px);height:clamp(36px,8vmin,50px);display:block}
 @keyframes drop{from{transform:translate(-50%,-60px) scale(.7);opacity:0}}
@@ -63,6 +63,13 @@ h1 small{display:block;font-size:min(10.4vw,8vh,68px);margin-top:.18em;-webkit-t
 #stars svg{width:clamp(74px,20vmin,110px);animation:pop .5s cubic-bezier(.3,1.9,.5,1) backwards}
 #stars svg:nth-child(2){margin-top:-16px;animation-delay:.25s}#stars svg:nth-child(3){animation-delay:.5s}
 #won{display:flex;align-items:center;justify-content:center;gap:10px;font-size:44px;margin-bottom:20px}#won svg{width:46px;height:46px}
+#roadb{display:grid;gap:12px}
+.road{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:12px;width:min(80vw,440px);min-height:84px;padding:10px 18px;border-radius:26px;background:var(--c);color:#fff;font-size:25px;text-align:left;box-shadow:0 7px 0 color-mix(in srgb,var(--c),#14224f 40%)}
+.road:active{translate:0 4px}.road:disabled{background:#aab4cc;box-shadow:none;cursor:default}
+.road span{font-size:46px;line-height:1;text-align:center}.road i{display:flex}.road i svg{width:27px;height:27px}
+.help{border-top:3px solid #e6ecf8;margin-top:4px;padding:9px 0 8px;font-size:clamp(20px,4.6vmin,28px);text-align:center;color:#4a5887}
+.help p{display:flex;gap:5px;justify-content:center;align-items:center;min-height:26px;margin:3px 0}.help u{width:20px;height:20px;border-radius:50%;background:var(--d)}.help u.sm{width:12px;height:12px}.help p:has(.sm){min-height:14px;gap:4px;margin:1px 0}
+.help u.out{opacity:.22}.help u.ring{background:none;border:4px solid var(--d)}.help em{font-style:normal;color:var(--go);min-width:34px}.help s{height:18px;border-radius:9px;background:#2aa9ff}.help p:has(s){justify-content:flex-start}
 #shop{left:0;right:0;bottom:0;background:#fff;border-radius:34px 34px 0 0;padding:16px 0 calc(18px + var(--sb));pointer-events:auto;box-shadow:0 -10px 40px rgba(10,20,60,.35);animation:up .4s cubic-bezier(.3,1.2,.5,1)}
 @keyframes up{from{transform:translateY(100%)}}
 #tabs{display:flex;justify-content:center;gap:10px;margin-bottom:12px}
@@ -99,6 +106,7 @@ h1 small{display:block;font-size:min(10.4vw,8vh,68px);margin-top:.18em;-webkit-t
   <div id="title" class="abs" hidden><h1><span>Mango</span><small>and the Sky Egg</small></h1><button class="big" id="play">Play</button></div>
   <div id="age" class="abs sheet" hidden><div class="card"><h2>How old are you?</h2><div class="row" id="ages" style="flex-wrap:nowrap"></div></div></div>
   <div id="result" class="abs sheet" hidden><div class="card"><h2 id="rt">You did it!</h2><div id="stars"></div><div id="won"></div><div class="row"><button class="big" id="again" style="--c:#12a8ff">Again</button><button class="big" id="done">Done</button></div></div></div>
+  <div id="roads" class="abs sheet" hidden><div class="card"><h2>Pick a road</h2><div id="roadb"></div></div></div>
   <div id="set" class="abs sheet" hidden><div class="card"><h2>Grown-ups</h2><div id="setb"></div></div></div>
   <div id="shop" class="abs" hidden><div id="tabs"></div><div id="items"></div></div>
   <div id="load" class="abs"><i></i><p id="lt">Waking up the island</p></div>

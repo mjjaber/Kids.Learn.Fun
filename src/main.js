@@ -4,12 +4,14 @@ import { Mango, Dragon, makeHat } from './mango.js';
 import { Hub } from './hub.js';
 import { Run } from './run.js';
 import { Bay } from './bay.js';
-import { Cave } from './cave.js';
+import { Build } from './build.js';
+import { Feed, Pads, Catch, Pairs } from './minis.js';
 import { makeUI } from './ui.js';
+import { ITEMS } from './logic.js';
 import { save, store } from './save.js';
-import { unlock, sfx, setTheme } from './audio.js';
+import { unlock, sfx, setTheme, loadVoice } from './audio.js';
 
-const canvas = document.getElementById('c'), CLS = { math: Run, words: Bay, light: Cave }, THEME = { hub: 'hub', math: 'math', words: 'words', light: 'light' };
+const canvas = document.getElementById('c'), CLS = { math: Run, words: Bay, build: Build, feed: Feed, pads: Pads, catch: Catch, pairs: Pairs }, THEME = { hub: 'hub', math: 'math', words: 'words', build: 'build', feed: 'build', pads: 'words', catch: 'hub', pairs: 'words' };
 const app = window.game = { keys: {}, worlds: {}, key: 'hub', newLight: null, earned: 0, save };
 const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r)));
 
@@ -17,15 +19,16 @@ async function boot() {
   await document.fonts.load('40px "Lilita One"').catch(() => {});
   try { app.engine = new Engine(canvas); } catch { document.getElementById('lt').textContent = 'This device cannot show 3D graphics. Try another browser.'; return; }
   await frame();
-  const low = app.engine.low; app.mango = new Mango({ low, phone: app.engine.phone }); app.dragon = new Dragon(); app.fx = new Particles(low ? 400 : 700); app.ui = makeUI(app); app.mango.wear(save);
+  const low = app.engine.low; app.mango = new Mango({ low, phone: app.engine.phone }); app.dragon = new Dragon(); app.fx = new Particles(low ? 400 : 700); app.ui = makeUI(app); app.mango.wear(save); app.dragon.wear(save.pet); app.dragonK = save.grown ? 1.45 : 1; app.dragon.root.scale.setScalar(app.dragonK);
   app.worlds.hub = new Hub(app); app.world = app.worlds.hub; app.world.enter();
   const size = () => { app.fx.scale.value = app.engine.h * app.engine.scale * .9; }; app.engine.onresize = size; size();
   await warm(app.world.scene); requestAnimationFrame(loop); app.ui.title(); app.ui.loaded(); tween(1.1, t => { app.engine.fx.iris = t; });
 }
 const warm = async s => { try { await app.engine.renderer.compileAsync(s, app.engine.camera); } catch { /* compile on first draw instead */ } };
 
-app.begin = () => { const h = app.world; h.mode = 'play'; app.ui.hud(true); app.mango.play('wave', 1.8); app.ui.say(save.lights.length || save.hatched ? 'Welcome back!' : 'Help me wake the egg! Win three lights.'); };
-app.open = k => { if (k === 'shop') app.ui.shop(true); else app.go(k); };
+app.begin = () => { loadVoice(); const h = app.world; h.mode = 'play'; app.ui.hud(true); app.mango.play('wave', 1.8); app.ui.say(save.lights.length || save.hatched ? 'Welcome back!' : 'Help me wake the egg! Win three lights.'); };
+app.road = 0;
+app.open = k => { if (k === 'shop') app.ui.shop(true); else if (k === 'math' && save.roads[0]) app.ui.roads(); else { if (k === 'math') app.road = 0; app.go(k); } };
 app.go = async (k, from, again) => {
   if (app.busy) { if (k !== app.key) app.queued = [k, from, again]; return; } app.busy = true; app.ui.hud(false); sfx('whoosh'); const f = app.engine.fx; aim();
   await tween(.55, t => { f.iris = 1 - t; }); app.hold = true; app.world.exit?.();
@@ -43,7 +46,7 @@ let shakeK = 0; app.shake = k => { shakeK = k; };
 app.thumbs = () => {
   const r = app.engine.renderer, s = new THREE.Scene(), c = new THREE.PerspectiveCamera(30, 1, .1, 20), N = 168, rt = new THREE.WebGLRenderTarget(N, N, { samples: 4 }), out = {}, buf = new Uint8Array(N * N * 4), cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); rt.texture.colorSpace = THREE.SRGBColorSpace;
   s.environment = app.worlds.hub.scene.environment; lights(s, { k: 2.6, h: 2, low: true }); r.setClearColor(0, 0);
-  for (const id of ['none', 'propeller', 'wizard', 'crown', 'space']) { const h = makeHat(id === 'none' ? '' : id), b = new THREE.Box3().setFromObject(h), m = b.getCenter(V3()), z = id === 'none' ? 1 : b.getSize(V3()).length(); s.add(h); c.position.set(m.x + z * .5, m.y + z * .55, m.z + z * 1.75); c.lookAt(m); r.setRenderTarget(rt); r.clear(); r.render(s, c); r.readRenderTargetPixels(rt, 0, 0, N, N, buf); const im = g.createImageData(N, N); for (let y = 0; y < N; y++) im.data.set(buf.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4); g.putImageData(im, 0, 0); if (id === 'none') { g.strokeStyle = '#a8b6d6'; g.lineWidth = 13; g.lineCap = 'round'; g.beginPath(); g.arc(84, 84, 48, 0, 7); g.moveTo(51, 118); g.lineTo(117, 50); g.stroke(); } out[id] = cv.toDataURL(); s.remove(h); }
+  for (const id of ITEMS.filter(i => i.kind === 'hat').map(i => i.id)) { const h = makeHat(id === 'none' ? '' : id), b = new THREE.Box3().setFromObject(h), m = b.getCenter(V3()), z = id === 'none' ? 1 : b.getSize(V3()).length(); s.add(h); c.position.set(m.x + z * .5, m.y + z * .55, m.z + z * 1.75); c.lookAt(m); r.setRenderTarget(rt); r.clear(); r.render(s, c); r.readRenderTargetPixels(rt, 0, 0, N, N, buf); const im = g.createImageData(N, N); for (let y = 0; y < N; y++) im.data.set(buf.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4); g.putImageData(im, 0, 0); if (id === 'none') { g.strokeStyle = '#a8b6d6'; g.lineWidth = 13; g.lineCap = 'round'; g.beginPath(); g.arc(84, 84, 48, 0, 7); g.moveTo(51, 118); g.lineTo(117, 50); g.stroke(); } out[id] = cv.toDataURL(); s.remove(h); }
   r.setRenderTarget(null); r.setClearColor(0, 1); rt.dispose(); return out;
 };
 
