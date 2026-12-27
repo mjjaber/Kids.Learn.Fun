@@ -15,7 +15,7 @@ export const ROADS = Array(3).fill(['Power math', 'Parts and percents', 'Mystery
 /** age 0..2, road 0..2, level 0..3 (rises when it is easy, falls on mistakes); together they set the difficulty, 0..5.
  *  `traps` are the answers real mistakes lead to. `help` lines are shown after a mistake. */
 export function makeQuestion(age, road, level, r = Math.random) {
-  const d = Math.min(5, age + level), k = r(); let q;
+  const d = Math.max(0, Math.min(4, age + level - 1)), k = r(); let q;
   if (road === 0) {
     const a = int(r, 6, 12), b = int(r, 4, 9), c = int(r, 3, 12);
     if (d === 0) q = k < .55 ? { text: `${a} ${T} ${b} = ?`, answer: a * b, traps: [a * (b - 1), a * (b + 1), a * b + 2], help: [`${a} ${T} ${b - 1} = ${a * (b - 1)}`, `then add ${a}`] } : { text: `${a * b} ${D} ${a} = ?`, answer: b, traps: [b + 1, b - 1, b + 2], help: [`${a} ${T} ? = ${a * b}`] };
@@ -57,16 +57,16 @@ export const CLUES = [
 export const pickClues = (age, n = 5, r = Math.random) => shuffle(CLUES[age], r).slice(0, n);
 /** Which letters are missing (most vowels go first: they are what people misspell), and the bubbles to choose from. */
 export function makeHoles(word, r = Math.random) {
-  const all = [...word].map((c, i) => i), vowel = i => 'AEIOUY'.includes(word[i]), n = Math.min(5, Math.ceil(word.length * .55));
-  const holes = [...shuffle(all.filter(vowel), r).slice(0, 3)]; for (const i of shuffle(all.filter(i => !vowel(i)), r)) if (holes.length < n) holes.push(i); holes.sort((a, b) => a - b);
-  const letters = holes.map(i => word[i]), traps = [...shuffle('AEIOU'.split('').filter(c => !letters.includes(c)), r).slice(0, 2), ...shuffle('SCKTRLNPH'.split('').filter(c => !letters.includes(c)), r)].slice(0, 3);
+  const all = [...word].map((c, i) => i), vowel = i => 'AEIOUY'.includes(word[i]), n = Math.min(4, Math.ceil(word.length * .4));
+  const holes = [...shuffle(all.filter(vowel), r).slice(0, 2)]; for (const i of shuffle(all.filter(i => !vowel(i)), r)) if (holes.length < n) holes.push(i); holes.sort((a, b) => a - b);
+  const letters = holes.map(i => word[i]), traps = [...shuffle('AEIOU'.split('').filter(c => !letters.includes(c)), r).slice(0, 2), ...shuffle('SCKTRLNPH'.split('').filter(c => !letters.includes(c)), r)].slice(0, 2);
   return { holes, bubbles: shuffle([...letters, ...traps], r) };
 }
 
 /* ---------- small games ---------- */
 // Numbers to add up to a target. Some set of them always fits exactly.
 export function makeFeed(age, round, r = Math.random) {
-  const [lo, hi, big, up] = [[20, 40, 16, 5], [45, 80, 32, 9], [90, 150, 65, 14]][age], target = int(r, lo + round * up, hi + round * up), parts = []; let left = target;
+  const [lo, hi, big, up] = [[12, 24, 10, 3], [24, 44, 18, 5], [40, 72, 30, 8]][age], target = int(r, lo + round * up, hi + round * up), parts = []; let left = target;
   const n = Math.min(5, Math.max(3, Math.ceil(target / big) + 1)), least = Math.ceil(big / 6);
   for (let i = n; i > 1; i--) { const v = int(r, Math.max(least, left - big * (i - 1)), Math.min(big, left - least * (i - 1))); parts.push(v); left -= v; } parts.push(left);
   while (parts.length < 6) parts.push(int(r, least, big));
@@ -74,7 +74,7 @@ export function makeFeed(age, round, r = Math.random) {
 }
 /** Lily Hop: twelve hops along a number pattern; each row has one right number. */
 export function makeHops(age, level, r = Math.random, n = 12) {
-  const d = Math.min(5, age + level), run = (start, step) => { const l = [start]; for (let i = 0; i < n; i++) l.push(step(l[i], i)); return l; }, primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59];
+  const d = Math.max(0, Math.min(4, age + level - 1)), run = (start, step) => { const l = [start]; for (let i = 0; i < n; i++) l.push(step(l[i], i)); return l; }, primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59];
   const by = b => ({ name: `Count by ${b}`, list: run(b, x => x + b) }), back = (s, b) => ({ name: `Count back by ${b}`, list: run(s, x => x - b) }), odd = (name, list) => ({ name, list });
   const q = pick(r, [[by(6), by(7), by(8), by(9)], [by(12), by(15), back(100, 7), odd('Find the pattern', run(1, (x, i) => x + i + 1))], [back(150, 12), by(25), odd('Square numbers', run(1, (x, i) => (i + 2) ** 2)), odd('Find the pattern', run(3, (x, i) => x + (i % 2 ? 2 : 7)))], [by(17), odd('Prime numbers', primes.slice(0, n + 1)), back(40, 9)], [odd('Prime numbers', primes.slice(4, n + 5)), odd('Find the pattern', run(2, (x, i) => x + 2 * i + 3)), back(55, 13)], [odd('Prime numbers', primes.slice(4, n + 5)), by(19), odd('Add the last two', (() => { const l = [1, 2]; while (l.length <= n) l.push(l.at(-1) + l.at(-2)); return l; })())]][d]);
   q.rows = q.list.slice(1).map((v, i) => { const o = new Set([v]), step = v - q.list[i]; for (const w of shuffle([v + 1, v - 1, v + 2, v + 10, v - 2, v + (Math.abs(step) > 3 ? Math.sign(step) * 3 : 4)], r)) if (o.size < 3 && !(q.name === 'Prime numbers' && primes.includes(w))) o.add(w); return shuffle([...o], r); });
@@ -99,11 +99,11 @@ export const DECKS = [
 export const makePairs = (age, r = Math.random) => shuffle(DECKS[age], r).slice(0, 2).map(d => shuffle(d, r).slice(0, [5, 6, 6][age]));
 
 /* ---------- Gem Blast: chain gems that add up to the target ---------- */
-export const gem = (age, r = Math.random) => age === 0 ? int(r, 1, 9) : age === 1 ? int(r, 2, 14) : r() < .22 ? -int(r, 1, 9) : int(r, 2, 15);
+export const gem = (age, r = Math.random) => age === 0 ? int(r, 1, 6) : age === 1 ? int(r, 1, 9) : r() < .12 ? -int(r, 1, 5) : int(r, 2, 12);
 export const touching = (a, b, cols) => a !== b && Math.abs(a % cols - b % cols) < 2 && Math.abs((a / cols | 0) - (b / cols | 0)) < 2;
 /** A target that some chain on the board makes, and that chain (for a hint). Later targets need longer chains. */
 export function makeTarget(cells, cols, round, r = Math.random) {
-  for (let t = 0; ; t++) { const len = 2 + int(r, round > 1 ? 1 : 0, round > 8 ? 3 : round > 3 ? 2 : 1), path = [int(r, 0, cells.length - 1)]; while (path.length < len) { const o = cells.map((_, i) => i).filter(i => !path.includes(i) && touching(path.at(-1), i, cols)); path.push(pick(r, o)); } const sum = path.reduce((s, i) => s + cells[i], 0); if (sum > 3 || t > 200) return { target: sum, path }; }
+  for (let t = 0; ; t++) { const len = 2 + int(r, 0, round > 9 ? 2 : 1), path = [int(r, 0, cells.length - 1)]; while (path.length < len) { const o = cells.map((_, i) => i).filter(i => !path.includes(i) && touching(path.at(-1), i, cols)); path.push(pick(r, o)); } const sum = path.reduce((s, i) => s + cells[i], 0); if (sum > 3 || t > 200) return { target: sum, path }; }
 }
 /** What explodes: the chain; from 4 gems also everything around the last one; from 5 its whole row and column. */
 export const blastArea = (chain, cols, total) => { const last = chain.at(-1), n = chain.length; return Array.from({ length: total }, (_, i) => i).filter(i => chain.includes(i) || n >= 4 && touching(i, last, cols) || n >= 5 && (i % cols === last % cols || (i / cols | 0) === (last / cols | 0))); };
@@ -114,7 +114,7 @@ export const clockText = (h, m) => { const s = m === 0 ? `${HOURS[h]} o'clock` :
 /** Clock Tower: what time is it after (or before) so many minutes? */
 export function makeClock(age, round, r = Math.random) {
   for (;;) {
-    const t0 = int(r, 0, 143) * 5, [a, b] = [[3, 12], [7, 24], [14, 40]][age], by = int(r, a, b) * 5 * (round > 1 && r() < .5 ? -1 : 1), t = ((t0 + by) % 720 + 720) % 720, at = x => ({ h: (x / 60 | 0) || 12, m: x % 60 }), from = at(t0), to = at(t);
+    const t0 = int(r, 0, 143) * 5, [a, b] = [[2, 8], [4, 16], [6, 26]][age], by = int(r, a, b) * 5 * (round > 1 && r() < .5 ? -1 : 1), t = ((t0 + by) % 720 + 720) % 720, at = x => ({ h: (x / 60 | 0) || 12, m: x % 60 }), from = at(t0), to = at(t);
     if (from.h === to.h || from.m === to.m) continue; const n = Math.abs(by), gap = n < 60 ? `${n} min` : `${n / 60 | 0} h${n % 60 ? ` ${n % 60} min` : ''}`;
     return { ...to, from, by, text: `${from.h}:${String(from.m).padStart(2, '0')} ${by < 0 ? M : '+'} ${gap}`, say: clockText(to.h, to.m) };
   }
@@ -145,7 +145,7 @@ export function makeFlip(age, pair, r = Math.random) {
   return { show: pair[side], answer: pair[1 - side], act: pair[2], side, options: shuffle([pair[1 - side], ...wrong], r) };
 }
 /** Singing Mushrooms: one tune that grows. */
-export const TUNES = [{ keys: 4, len: [3, 4, 5, 6, 7] }, { keys: 5, len: [4, 5, 6, 7, 8] }, { keys: 5, len: [5, 6, 7, 8, 10] }];
+export const TUNES = [{ keys: 4, len: [2, 3, 4, 4, 5] }, { keys: 4, len: [3, 4, 4, 5, 6] }, { keys: 5, len: [3, 4, 5, 6, 7] }];
 export function makeTune(age, r = Math.random) { const { keys, len } = TUNES[age], out = []; while (out.length < len.at(-1)) { const n = r() * keys | 0; if (n !== out.at(-1)) out.push(n); } return out; }
 
 const item = (kind, id, name, price, from) => ({ kind, id, name, price, from }); // from: a prize, not for sale

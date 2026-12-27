@@ -23,6 +23,12 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .round{width:52px;justify-content:center}
 .pill svg{width:28px;height:28px}
 #home{left:calc(14px + var(--sl));top:calc(12px + var(--st))}
+#help{left:calc(72px + var(--sl));top:calc(12px + var(--st));font-size:30px;line-height:1;color:var(--ink)}
+#how .card{max-height:94vh;overflow-y:auto;touch-action:pan-y;text-align:left;padding:22px 24px 26px;width:min(94vw,520px)}#how h2{text-align:center;margin-bottom:12px;color:var(--go)}
+#how ol{list-style:none;counter-reset:s;margin:0;padding:0}#how li{counter-increment:s;position:relative;padding:0 0 0 46px;margin:0 0 12px;font:500 clamp(17px,4.3vmin,21px)/1.35 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);min-height:34px}
+#how li::before{content:counter(s);position:absolute;left:0;top:-2px;width:34px;height:34px;border-radius:50%;background:var(--sun);color:var(--ink);font:400 22px/34px 'Lilita One',sans-serif;text-align:center}
+#how .tip{margin:2px 0 0;padding:10px 14px;border-radius:16px;background:#eaf3ff;font:500 clamp(15px,3.9vmin,18px)/1.35 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#33427a}#how .big{margin:18px auto 0}
+@media(max-height:480px){#how .card{padding:12px 22px 16px;width:min(94vw,720px)}#how h2{font-size:26px;margin-bottom:6px}#how li{margin-bottom:6px;font-size:16px}#how li{padding-left:40px;min-height:30px}#how li::before{width:30px;height:30px;font-size:19px;line-height:30px}#how .tip{display:none}#how .big{font-size:24px;padding:9px 34px 12px;margin-top:8px}}
 #gear{left:calc(14px + var(--sl));top:calc(12px + var(--st))}
 #purse{right:calc(14px + var(--sr));top:calc(12px + var(--st));padding:0 18px 0 8px}
 #purse svg{width:38px;height:38px}
@@ -43,7 +49,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 #dots.many{gap:4px}#dots.many i{width:11px;height:11px}
 #pops{left:50%;top:34%;width:0;height:0}.popw{position:absolute;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;color:#fff;line-height:1;animation:popw .95s both cubic-bezier(.2,1.5,.4,1)}.popw b,.popw i{display:block;font-weight:400;font-style:normal;paint-order:stroke fill;-webkit-text-stroke:.18em var(--ink)}.popw b{font-size:clamp(46px,12vmin,92px);color:var(--sun)}.popw i{font-size:clamp(32px,7.5vmin,58px);margin-top:.12em}
 @keyframes popw{0%{transform:translate(-50%,-20%) scale(.3) rotate(-7deg);opacity:0}28%{transform:translate(-50%,-50%) scale(1.12) rotate(-3deg);opacity:1}70%{transform:translate(-50%,-60%) scale(1) rotate(-3deg);opacity:1}100%{transform:translate(-50%,-130%) scale(.85) rotate(-3deg);opacity:0}}
-[data-game=build] #pops{top:84%}@media(orientation:landscape){[data-game=build] #pops{left:16%;top:62%}[data-game=build] #dots.bar{left:calc(80px + var(--sl));top:calc(28px + var(--st));bottom:auto;width:20vw;transform:none}[data-game=build] .popw b{font-size:clamp(30px,5vw,56px)}[data-game=build] .popw i{font-size:clamp(22px,3vw,36px)}[data-game=build] #q{left:16%;top:calc(84px + var(--st))}}
+[data-game=build] #pops{top:84%}@media(orientation:landscape){[data-game=build] #pops{left:16%;top:62%}[data-game=build] #dots.bar{left:calc(138px + var(--sl));top:calc(28px + var(--st));bottom:auto;width:20vw;transform:none}[data-game=build] .popw b{font-size:clamp(30px,5vw,56px)}[data-game=build] .popw i{font-size:clamp(22px,3vw,36px)}[data-game=build] #q{left:16%;top:calc(84px + var(--st))}}
 [data-game=build] #q small{font-size:27px}
 #dots.bar{width:min(46vw,300px);height:18px;border-radius:9px;background:rgba(255,255,255,.28);overflow:hidden}#dots.bar b{display:block;height:100%;border-radius:9px;background:linear-gradient(#ffe27a,#ffb01f);transition:width .5s linear}#dots.bar.hot b{background:linear-gradient(#ff8a5a,#ff2d3d)}#q.long{font-size:clamp(33px,7vmin,56px);padding-inline:20px}#q .clue{font-size:clamp(23px,5vmin,34px);max-width:min(84vw,620px);line-height:1.2;padding:4px 0}
 #epic{left:0;right:0;top:20%;text-align:center}.epicw span{display:inline-block;font-size:min(23vw,30vh,210px);line-height:.95;margin:0 .1em;color:#fff;background:linear-gradient(#fff3a0,#ffc21f 45%,#ff5a8f);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 2px var(--ink)) drop-shadow(0 7px 0 var(--ink));animation:epic 3.5s both cubic-bezier(.2,1.7,.4,1);animation-delay:var(--d)}@keyframes epic{0%{transform:scale(0) rotate(-14deg)}14%{transform:scale(1.12) rotate(3deg)}20%,84%{transform:none;opacity:1}100%{transform:translateY(-60px) scale(1.15);opacity:0}}
@@ -60,7 +66,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
 #say{left:50%;bottom:calc(120px + var(--sb));transform:translateX(-50%);max-width:min(88vw,560px);width:max-content;background:#fff;border-radius:24px;padding:12px 24px;font-size:clamp(21px,4.4vmin,28px);line-height:1.2;text-align:center;text-wrap:balance;box-shadow:0 6px 0 rgba(20,34,79,.22);transition:opacity .25s,transform .3s cubic-bezier(.3,1.5,.5,1)}
 body.ingame #say{bottom:calc(26px + var(--sb))}
-@media(max-width:500px){#dots.bar{width:auto}#dots{left:calc(80px + var(--sl));right:calc(120px + var(--sr));transform:none;justify-content:center;gap:5px;top:calc(32px + var(--st))}#dots i{width:12px;height:12px;flex:none}}
+@media(max-width:500px){#dots.bar{width:auto}#dots{left:calc(134px + var(--sl));right:calc(120px + var(--sr));transform:none;justify-content:center;gap:4px;top:calc(32px + var(--st))}#dots i{width:auto;height:auto;flex:0 1 10px;aspect-ratio:1;min-width:4px}}
 #skip{right:calc(14px + var(--sr));top:calc(12px + var(--st));padding:0 22px;font-size:22px;z-index:2}
 body::before,body::after{content:"";position:fixed;left:0;right:0;height:8vh;background:#0b1230;transition:transform .5s;pointer-events:none}body::before{top:0;transform:translateY(-101%)}body::after{bottom:0;transform:translateY(101%)}body.cine::before,body.cine::after{transform:none}
 @media(orientation:landscape){body[data-game=boss].ingame #say{left:81%;bottom:auto;top:36%;max-width:31vw}}
@@ -122,6 +128,7 @@ h1 small{display:block;font-size:min(10.4vw,8vh,68px);margin-top:.18em;-webkit-t
 <canvas id="c" aria-label="Game"></canvas>
 <div id="ui">
   <button id="home" class="abs pill round" aria-label="Back to the island" hidden></button>
+  <button id="help" class="abs pill round" aria-label="How to play" hidden></button>
   <button id="gear" class="abs pill round" aria-label="Grown-ups: settings" hidden></button>
   <div id="keys" class="abs" aria-label="Keys won" hidden></div>
   <button id="purse" class="abs pill" aria-label="Coins. Go to the hat shop" hidden></button>
@@ -138,6 +145,7 @@ h1 small{display:block;font-size:min(10.4vw,8vh,68px);margin-top:.18em;-webkit-t
   <div id="age" class="abs sheet" hidden><div class="card"><h2>How old are you?</h2><div class="row" id="ages" style="flex-wrap:nowrap"></div></div></div>
   <div id="result" class="abs sheet" hidden><div class="card"><h2 id="rt">You did it!</h2><div id="stars"></div><div id="won"></div><div id="giftbox"><button id="gift" aria-label="Surprise box. Tap three times to open"></button><div id="giftw" hidden></div></div><div class="row"><button class="big" id="again" style="--c:#12a8ff">Again</button><button class="big" id="done">Done</button></div></div></div>
   <div id="roads" class="abs sheet" hidden><div class="card"><h2>Pick a road</h2><div id="roadb"></div></div></div>
+  <div id="how" class="abs sheet" hidden><div class="card" id="howb"></div></div>
   <div id="set" class="abs sheet" hidden><div class="card"><h2>Grown-ups</h2><div id="setb"></div></div></div>
   <div id="shop" class="abs" hidden><div id="tabs"></div><div id="items"></div></div>
   <div id="load" class="abs"><i></i><p id="lt">Waking up the island</p></div>

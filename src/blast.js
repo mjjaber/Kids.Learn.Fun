@@ -6,7 +6,7 @@ import { Mini } from './minis.js';
 import { save, store } from './save.js';
 import { sfx, speak } from './audio.js';
 
-const TIME = 60, GAP = 1.2, COL = [0xff3d6e, 0xff8a1f, 0xffd21f, 0x2fd46a, 0x18b4ff, 0x7a5cff, 0xf04fe0], $ = id => document.getElementById(id);
+const TIME = 75, GAP = 1.2, COL = [0xff3d6e, 0xff8a1f, 0xffd21f, 0x2fd46a, 0x18b4ff, 0x7a5cff, 0xf04fe0], $ = id => document.getElementById(id);
 export class Blast extends Mini {
   constructor(app) {
     super(app, { body: `float a=atan(d.x,-d.z),n=fbm(d.xy*3.+vec2(uTime*.05,-uTime*.08)); c=mix(vec3(.05,.02,.2),vec3(.32,.06,.42),smoothstep(-.5,.5,d.y)); c+=vec3(.1,.35,.8)*pow(n,3.)*1.6; c+=vec3(.9,.25,.6)*pow(abs(sin(a*7.+uTime*.2)),30.)*.12;` });
@@ -55,11 +55,11 @@ export class Blast extends Mini {
     if (!this.live) return; sfx('win'); app.mango.play('yay', 1.4); app.fx.confetti(V3(0, 1, 1.5), 120); await wait(1.1); if (this.live) app.win('build', this.score >= 100 ? 3 : this.score >= 45 ? 2 : 1);
   }
   update(dt) {
-    const { pt, H, W } = this.frame(0), m = this.app.mango, t = this.t += dt, w = this.cols * GAP, h = this.rows * GAP, k = pt ? Math.min(W * .97 / w, H * .58 / h) : Math.min(H * .84 / h, W * .6 / w); this.board.scale.setScalar(k); this.board.position.set(pt ? 0 : W * .06, pt ? -H * .015 : -H * .045, 0); this.back.scale.set(w + .3, h + .3, 1);
+    const { pt, H, W } = this.frame(0), m = this.app.mango, t = this.t += dt, w = this.cols * GAP, h = this.rows * GAP, k = pt ? Math.min(W * .97 / w, H * .55 / h) : Math.min(H * .84 / h, W * .6 / w); this.board.scale.setScalar(k); this.board.position.set(pt ? 0 : W * .06, pt ? -H * .085 : -H * .045, 0); this.back.scale.set(w + .3, h + .3, 1);
     if (this.running) { const was = this.time; this.time = Math.max(0, this.time - dt); if (this.time < 10 && Math.ceil(was) !== Math.ceil(this.time)) sfx('tick'); this.clock(); if (this.time <= 0 && !this.busy) { this.finish(); } }
     const over = !this.busy && this.chain.length > 1 && this.sum === this.target, hint = !this.busy && !this.chain.length && this.running && t > this.hintAt;
     this.items.forEach((g, i) => { const p = this.cell(i), q = g.g.position, on = this.chain.includes(i); g.vy = q.y > p.y + .01 ? (g.vy || 0) - 48 * dt : 0; q.x = damp(q.x, p.x, 14, dt); q.y = Math.max(p.y, q.y + (g.vy || 0) * dt); if (q.y < p.y) q.y = p.y; q.z = damp(q.z, on ? .35 : 0, 14, dt); g.on = Math.max(0, g.on - dt * 5); const s = (on ? 1.1 + (over ? abs(sin(t * 12)) * .1 : 0) : 1) + g.on * .12 + (hint && this.path.includes(i) ? abs(sin(t * 4 - this.path.indexOf(i) * .5)) * .14 : 0); g.g.scale.setScalar(s); g.g.rotation.z = on ? sin(t * 14 + i) * .06 : 0; });
     this.links.forEach((l, i) => { const c = this.chain; l.visible = i < c.length - 1; if (!l.visible) return; const a = this.cell(c[i]), b = this.cell(c[i + 1]); l.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, .3); l.rotation.z = Math.atan2(b.y - a.y, b.x - a.x); l.scale.set(Math.hypot(b.x - a.x, b.y - a.y), over ? 1.7 : 1, 1); });
-    m.root.scale.setScalar(pt ? .82 : 1.1); m.root.position.set(pt ? -W * .22 : -W * .37, pt ? -H * .455 : -H * .37, 1); m.root.rotation.y = pt ? .2 : .55; m.look.set(pt ? .2 : .6, .6, 0); m.update(dt); this.app.dragon.update(dt, V3(pt ? W * .26 : W * .42, pt ? -H * .4 : H * .05, .8), -.4); this.sun.follow(V3(0, 0, 0));
+    m.root.scale.setScalar(pt ? .6 : 1.1); m.root.position.set(pt ? -W * .3 : -W * .37, pt ? -H * .47 : -H * .37, 1); m.root.rotation.y = pt ? .2 : .55; m.look.set(pt ? .2 : .6, .6, 0); m.update(dt); this.app.dragon.update(dt, V3(pt ? W * .26 : W * .42, pt ? -H * .4 : H * .05, .8), -.4); this.sun.follow(V3(0, 0, 0));
   }
 }

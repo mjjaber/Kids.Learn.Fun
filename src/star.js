@@ -28,7 +28,7 @@ export class Graph extends Mini {
   }
   async finish() { this.busy = true; const { app, q } = this; app.ui.question({ label: 'You found the', text: q.name + '!', count: 0 }); this.cursor.position.y = -90; this.wireTo(this.pos, this.dot(...q.pts[0])); await wait(.35); if (!this.live) return; sfx('power', 3); app.shake(.15); tween(.9, t => this.art.scale.setScalar(1 + sin(t * PI) * .12)); for (const [x, y] of q.pts) app.fx.burst(this.board.localToWorld(this.dot(x, y)).setZ(1), 12, { colors: [0xffd23f, 0xff7ad8, 0x7df4ff], v: 5, size: .5, life: 1, kind: 2, k: 2 }); this.round(V3(0, 0, 1), 8); }
   update(dt) {
-    const { pt, H, W } = this.frame(.3), m = this.app.mango, t = this.t += dt; this.board.scale.setScalar(pt ? W * .88 / 8.7 : H * (innerHeight < 500 ? .84 : .71) / 8.7); this.board.position.set(pt ? W * .025 : W * .05, pt ? -H * .01 : innerHeight < 500 ? -H * .02 : -H * .12, 0); this.ping = Math.max(0, (this.ping || 0) - dt * 2); this.cursor.scale.setScalar(1 + (1 - this.ping) * .8); this.cursor.material.opacity = this.ping; this.art.children.forEach((o, i) => { if (o.geometry === this.starG) o.rotation.z = sin(t * 2 + i) * .2; });
+    const { pt, H, W } = this.frame(.3), m = this.app.mango, t = this.t += dt; this.board.scale.setScalar(pt ? W * .88 / 8.7 : H * (innerHeight < 500 ? .84 : .71) / 8.7); this.board.position.set(pt ? W * .025 : W * .05, pt ? -H * .07 : innerHeight < 500 ? -H * .02 : -H * .12, 0); this.ping = Math.max(0, (this.ping || 0) - dt * 2); this.cursor.scale.setScalar(1 + (1 - this.ping) * .8); this.cursor.material.opacity = this.ping; this.art.children.forEach((o, i) => { if (o.geometry === this.starG) o.rotation.z = sin(t * 2 + i) * .2; });
     twinkle(this.app.fx, W, H, dt); m.root.scale.setScalar(pt ? .95 : 1.1); m.root.position.set(pt ? -W * .22 : -W * .37, pt ? -H * .45 : -H * .42, 1); m.root.rotation.y = pt ? .2 : .5; m.look.set(.4, .5, 0); m.update(dt); this.app.dragon.update(dt, V3(pt ? W * .26 : W * .4, pt ? -H * .4 : -H * .1, .8), -.4); this.sun.follow(V3(0, 0, 0));
   }
 }
@@ -62,7 +62,7 @@ export class Truth extends Rush {
     super(app, { body: SPACE }); this.face = std(0xffffff, { rough: .4, rim: .5 }); this.edge = std(0x7a5cff, { rough: .3, rim: .9 }); this.card = null; this.dx = 0; this.yes = this.side('TRUE', 0x18b56b); this.no = this.side('FALSE', 0xff3d5a); this.scene.add(this.yes, this.no);
   }
   side(w, c) { const g = wordTile(w, c, 2.5); return g; }
-  enter() { this.qs = makeTruth(save.age); this.i = -1; this.rush('truth', 45, [11, 20], 'True or false? Swipe the card!'); }
+  enter() { this.qs = makeTruth(save.age); this.i = -1; this.rush('truth', 60, [8, 15], 'True or false? Swipe the card!'); }
   clear() { if (this.card) drop(this.card); this.card = null; }
   go() { this.deal(); }
   deal() {

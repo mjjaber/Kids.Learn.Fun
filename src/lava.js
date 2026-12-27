@@ -50,7 +50,7 @@ export class Pipes extends Mini {
   enter() { this.start('pipes', 3); this.app.ui.say('Tap the pipes! Let the lava reach every tile!'); this.next(); }
   clear() { this.tiles?.forEach(o => this.wall.remove(o.g)); this.tiles = []; }
   next() {
-    this.clear(); const [a, b] = [[4, 4], [4, 5], [5, 5]][this.n], pt = this.app.engine.portrait, q = this.q = makePipes(pt ? a : b, pt ? b : a); this.cells = q.cells.slice(); this.taps = 0;
+    this.clear(); const [a, b] = [[3, 4], [4, 4], [4, 5]][this.n], pt = this.app.engine.portrait, q = this.q = makePipes(pt ? a : b, pt ? b : a); this.cells = q.cells.slice(); this.taps = 0;
     this.tiles = q.cells.map((m, i) => { let n = 0, k = KIND.findIndex(x => { for (n = 0; n < 4; n++) if (turn(x, n) === m) return true; }); const pipe = mesh(this.geo[k], this.cold, 0, 0, .22), g = group(mesh(this.box, this.slab), pipe); g.position.set((i % q.cols - (q.cols - 1) / 2) * 1.16, ((q.rows - 1) / 2 - (i / q.cols | 0)) * 1.16, 0); pipe.rotation.z = -n * PI / 2; this.wall.add(g); return { g, pipe, r: -n * PI / 2, k: 0 }; }); this.pot.position.copy(this.tiles[q.src].g.position); this.busy = false; this.heat(true); this.app.ui.question({ label: 'Lava to every tile', text: `${this.lit} / ${this.tiles.length}`, count: 0 });
   }
   heat(first) { const q = this.q, f = flow(this.cells, q.cols, q.rows, q.src), was = this.lit; this.lit = f.length; this.tiles.forEach((o, i) => { const at = f.indexOf(i); if (at < 0) { o.pipe.material = this.cold; o.on = false; } else if (!o.on) { o.on = true; const n = this.taps; wait(first ? 0 : Math.min(.35, at * .015)).then(() => { if (o.on && this.live) { o.pipe.material = this.hot; if (this.taps === n && !first) o.k = 1; } }); } }); if (!first && this.lit > was) sfx('good', Math.min(6, (this.lit - was) / 2 | 0)); }
@@ -59,7 +59,7 @@ export class Pipes extends Mini {
   }
   async win() { this.busy = true; const { app } = this; sfx('boom'); await wait(.45); if (!this.live) return; app.shake(.25); this.tiles.forEach((o, i) => wait(i * .02).then(() => { if (!this.live) return; o.k = 1; const p = o.g.getWorldPosition(V3()); app.fx.burst(p.setZ(.6), 7, { colors: [0xff5a1f, 0xffd23f], v: 4, vy: 3, size: .5, life: .7, k: 1.8 }); })); this.round(V3(0, 0, 1), 10); }
   update(dt) {
-    const { pt, H, W } = this.frame(.3), m = this.app.mango, t = this.t += dt, q = this.q; const k = q ? Math.min((pt ? W * .96 : W * .56) / (q.cols * 1.16), (pt ? H * .56 : H * .74) / (q.rows * 1.16)) : 1; this.wall.scale.setScalar(Math.min(k, 1.4)); this.wall.position.set(pt ? 0 : W * .04, pt ? -H * .01 : -H * .09, 0); this.pot.rotation.z = t; this.pot.scale.setScalar(1 + sin(t * 4) * .06); this.hot.emissiveIntensity = 1.15 + sin(t * 3) * .2;
+    const { pt, H, W } = this.frame(.3), m = this.app.mango, t = this.t += dt, q = this.q; const k = q ? Math.min((pt ? W * .96 : W * .56) / (q.cols * 1.16), (pt ? H * .52 : H * .74) / (q.rows * 1.16)) : 1; this.wall.scale.setScalar(Math.min(k, 1.4)); this.wall.position.set(pt ? 0 : W * .04, pt ? -H * .075 : -H * .09, 0); this.pot.rotation.z = t; this.pot.scale.setScalar(1 + sin(t * 4) * .06); this.hot.emissiveIntensity = 1.15 + sin(t * 3) * .2;
     this.tiles?.forEach(o => { o.pipe.rotation.z = damp(o.pipe.rotation.z, o.r, 18, dt); o.k = Math.max(0, o.k - dt * 3); o.g.scale.setScalar(1 + o.k * .1); o.g.position.z = o.k * .3; }); embers(this.app.fx, W, H, dt); m.root.scale.setScalar(pt ? .85 : 1.05); m.root.position.set(pt ? -W * .22 : -W * .38, pt ? -H * .46 : -H * .42, 1); m.root.rotation.y = pt ? .2 : .5; m.look.set(.4, .5, 0); m.update(dt); this.app.dragon.update(dt, V3(pt ? W * .26 : W * .42, pt ? -H * .41 : -H * .1, .8), -.4); this.sun.follow(V3(0, 0, 0));
   }
 }
@@ -70,7 +70,7 @@ export class Meteor extends Rush {
     super(app, { body: FIRE }); this.rock = std(0x6b4152, { flat: 1, rough: .8, rim: 1, rimColor: 0xff8a4a, emissive: 0xff3a00, ei: .12 }); this.ball = new THREE.IcosahedronGeometry(.92, 1); const p = this.ball.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + sin(p.getX(i) * 7) * cos(p.getY(i) * 6) * .13; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k * .8); } this.ball.computeVertexNormals();
     this.ray = mesh(G.cyl(.09, .09, 1, 12), glow(0x7df4ff, 2.6, { transparent: true }), 0, -90, .5, { cast: false, recv: false }); this.scene.add(this.ray); this.list = [];
   }
-  enter() { this.list = []; this.targets = shuffle(TARGETS[save.age]); this.k = -1; this.rush('meteor', 50, [9, 17], 'Blast the right meteors!'); }
+  enter() { this.list = []; this.targets = shuffle(TARGETS[save.age]); this.k = -1; this.rush('meteor', 60, [7, 13], 'Blast the right meteors!'); }
   clear() { this.list.forEach(o => drop(o.g)); this.list = []; this.ray.position.y = -90; }
   go() { this.aim(); this.gap = 0; }
   aim() { this.k++; this.target = this.targets[this.k % this.targets.length]; this.hits = 0; this.list.forEach(o => { o.old = true; }); this.app.ui.question({ label: 'Blast', text: `= <b>${this.target}</b>`, count: 0 }); }

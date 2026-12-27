@@ -30,16 +30,16 @@ export function slide(at, dir, rocks, goal) { const [dx, dy] = DIRS[dir], out = 
 /** Fewest slides to the gem: { moves, dir } with the first direction to take, or null when there is no way. */
 export function solveSlide(at, rocks, goal) { const seen = new Map([[at, null]]), q = [[at, 0]]; while (q.length) { const [p, n] = q.shift(); for (let d = 0; d < 4; d++) { const e = slide(p, d, rocks, goal).at(-1); if (e === undefined || seen.has(e)) continue; seen.set(e, [p, d]); if (e === goal) { let c = e, f; while (seen.get(c)) [c, f] = seen.get(c); return { moves: n + 1, dir: f }; } q.push([e, n + 1]); } } return null; }
 export function makeSlide(round, r = Math.random) {
-  const least = [3, 4, 4, 5][round] ?? 4;
+  const least = [2, 3, 3, 4][round] ?? 3;
   for (;;) {
-    const cells = shuffle(Array.from({ length: ICE * ICE }, (_, i) => i), r), rocks = cells.slice(0, 9), start = cells[9], goal = cells[10], s = solveSlide(start, rocks, goal); if (!s || s.moves < least || s.moves > least + 2) continue;
+    const cells = shuffle(Array.from({ length: ICE * ICE }, (_, i) => i), r), rocks = cells.slice(0, 9), start = cells[9], goal = cells[10], s = solveSlide(start, rocks, goal); if (!s || s.moves < least || s.moves > least + 1) continue;
     // no dead ends: wherever Mango stops, the gem can still be reached
     const seen = new Set([start]), q = [start]; let ok = true; while (q.length && ok) { const p = q.pop(); if (!solveSlide(p, rocks, goal)) ok = false; for (let d = 0; d < 4; d++) { const e = slide(p, d, rocks, goal).at(-1); if (e !== undefined && e !== goal && !seen.has(e)) { seen.add(e); q.push(e); } } } if (ok) return { rocks, start, goal, moves: s.moves };
   }
 }
 
 /* ---------- Code Breaker ---------- */
-export const CODE = [{ size: 3, colors: 5 }, { size: 4, colors: 5 }, { size: 4, colors: 6 }];
+export const CODE = [{ size: 3, colors: 4 }, { size: 3, colors: 5 }, { size: 4, colors: 5 }];
 export const makeCode = (age, r = Math.random) => shuffle(Array.from({ length: CODE[age].colors }, (_, i) => i), r).slice(0, CODE[age].size);
 /** Gold: right gem in the right place. White: right gem, wrong place. */
 export function checkCode(code, guess) { let gold = 0, same = 0; guess.forEach((g, i) => { if (g === code[i]) gold++; }); for (const c of new Set(code)) same += Math.min(code.filter(x => x === c).length, guess.filter(x => x === c).length); return { gold, white: same - gold }; }
@@ -61,11 +61,11 @@ export function flow(cells, cols, rows, src) { const out = [src], seen = new Set
 export function makePipes(cols, rows, r = Math.random) {
   const goal = Array(cols * rows).fill(0), src = (rows >> 1) * cols + (cols >> 1), inside = [src], got = new Set(inside);
   while (got.size < goal.length) { const i = r() < .6 ? inside.at(-1) : pick(r, inside), open = shuffle([0, 1, 2, 3], r).find(d => { const j = step(i, d, cols, rows); return j >= 0 && !got.has(j) && [0, 1, 2, 3].filter(b => goal[i] >> b & 1).length < 3; }); if (open === undefined) { const k = inside.indexOf(i); if (inside.length > 1) { inside.splice(k, 1); inside.unshift(i); } if (r() < .5) shuffle(inside, r).forEach((v, n) => { inside[n] = v; }); continue; } const j = step(i, open, cols, rows); goal[i] |= 1 << open; goal[j] |= 1 << (open + 2) % 4; got.add(j); inside.push(j); }
-  let cells; do cells = goal.map(m => turn(m, int(r, 0, 3))); while (flow(cells, cols, rows, src).length > goal.length * .5); return { cells, goal, src, cols, rows };
+  let cells; do cells = goal.map(m => turn(m, int(r, 0, 3))); while (flow(cells, cols, rows, src).length < goal.length * .2 || flow(cells, cols, rows, src).length > goal.length * .6); return { cells, goal, src, cols, rows };
 }
 
 /* ---------- Meteor Storm: blast every sum that makes the target ---------- */
-export const TARGETS = [[12, 16, 18, 20, 24], [24, 30, 36, 40, 48], [32, 45, 54, 60, 72]];
+export const TARGETS = [[10, 12, 16, 18, 20], [18, 20, 24, 30, 36], [24, 30, 36, 40, 48]];
 export function makeMeteor(age, target, right, r = Math.random) {
   const n = right ? target : target + pick(r, [-6, -4, -3, -2, -1, 1, 2, 3, 4, 6]), k = r(), f = []; for (let i = 2; i <= 12; i++) if (n % i === 0 && n / i <= 15 && n / i > 1) f.push(i);
   if (k < .4 && f.length) { const a = pick(r, f); return `${a} ${T} ${n / a}`; } if (k < .6) { const b = int(r, 2, [3, 4, 5][age]); return `${n * b} ${D} ${b}`; } if (k < .8) { const b = int(r, 3, 19); return `${n + b} ${M} ${b}`; } const a = int(r, 2, n - 2); return `${a} + ${n - a}`;

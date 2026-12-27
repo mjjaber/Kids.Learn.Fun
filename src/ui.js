@@ -4,6 +4,7 @@ import { ISLES, WORLDS } from './hub.js';
 import { AGES, ITEMS, ROADS, buy, openBox } from './logic.js';
 import { FURS } from './mango.js';
 import { sfx, speak, setSound } from './audio.js';
+import { HOW } from './howto.js';
 const $ = id => document.getElementById(id), show = (id, on = true) => { $(id).hidden = !on; };
 const COIN = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="18" fill="#d97a00"/><circle cx="20" cy="19" r="18" fill="#ffc21f"/><circle cx="20" cy="19" r="13.5" fill="#ffd95e"/><path d="M20 9l3 6.4 7 .8-5.200 4.800 1.500 6.900L20 24.400l-6.300 3.500 1.500-6.900L10 16.200l7-.8z" fill="#e88b00"/></svg>';
 const STAR = (f, s) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8l12.500 26 28.500 3.800-21 19.700 5.300 28.300L50 72 24.700 85.800 30 57.500 9 37.800 37.500 34z" fill="${f}" stroke="${s}" stroke-width="8" stroke-linejoin="round"/></svg>`;
@@ -17,7 +18,7 @@ export function makeUI(app) {
   let nextRoad = false, box = null, sayT, ctaFn, tab = 'hat', thumbs;
   $('home').innerHTML = I('<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="#ffc21f"/>'); $('gear').innerHTML = I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.300" fill="#ffc21f"/><circle cx="9" cy="17" r="2.300" fill="#ffc21f"/>');
   const on = (id, f) => $(id).addEventListener('click', e => { e.stopPropagation(); sfx('tap'); f(e); });
-  on('home', () => app.world === app.home ? ui.shop(false) : app.world && app.go(save.world, app.key)); on('gear', () => ui.settings()); on('purse', () => { if (app.world === app.home && app.world.mode === 'play') app.world.goTo('shop'); });
+  on('home', () => app.world === app.home ? ui.shop(false) : app.world && app.go(save.world, app.key)); on('gear', () => ui.settings()); $('help').innerHTML = '?'; on('help', () => { if (app.busy || app.world === app.home || !$('how').hidden || !$('result').hidden) return; app.paused = true; ui.how(app.key).then(() => { app.paused = false; }); }); on('purse', () => { if (app.world === app.home && app.world.mode === 'play') app.world.goTo('shop'); });
   on('play', () => { show('title', false); save.age === null ? ui.age() : app.begin(); }); on('gift', () => ui.box()); on('again', () => { ui.box(true); show('result', false); if (nextRoad) app.road++; app.go(app.key, null, true); }); on('done', () => { ui.box(true); show('result', false); app.go(save.world, app.key); });
   $('set').addEventListener('click', e => { if (e.target.id === 'set') show('set', false); });
   $('roads').addEventListener('click', e => { const b = e.target.closest('.road'); if (b && !b.disabled) { show('roads', false); sfx('tap'); app.road = +b.dataset.i; app.go('math'); } else if (e.target.id === 'roads') { show('roads', false); app.ui.cta('Comet Run', 0xff4f9a, () => app.open('math')); } });
@@ -30,7 +31,9 @@ export function makeUI(app) {
     hand(p, cam) { show('hand', !!p); if (!p) return; const q = p.clone().project(cam), cl = (v, m) => Math.max(m, Math.min(1 - m, v)); $('hand').style.transform = `translate(${cl(q.x * .5 + .5, .08) * innerWidth}px,${cl(.5 - q.y * .5, .1) * innerHeight}px)`; },
     title() { show('title'); }, loaded() { $('load').style.opacity = 0; setTimeout(() => show('load', false), 500); }, fail(t) { $('lt').textContent = t; },
     age() { show('age'); speak('How old are you?'); },
-    hud(on, game) { document.body.classList.toggle('ingame', !!game); show('purse', on); show('home', on && !!game); show('gear', on && !game); ui.keys(on && !game); if (!on || !game) { show('dots', false); show('q', false); } if (!on) ui.cta(null); ui.coins(); },
+    hud(on, game) { document.body.classList.toggle('ingame', !!game); show('purse', on); show('home', on && !!game); show('help', on && !!game && !!HOW[app.key]); show('gear', on && !game); ui.keys(on && !game); if (!on || !game) { show('dots', false); show('q', false); } if (!on) ui.cta(null); ui.coins(); },
+    // The how-to-play card of a game. Resolves when the player taps Play.
+    how(k) { return new Promise(done => { const h = HOW[k]; if (!h) return done(); $('howb').innerHTML = `<h2>${h.name}</h2><ol>${h.steps.map(s => `<li>${s}</li>`).join('')}</ol>${h.tip ? `<p class="tip">${h.tip}</p>` : ''}<button class="big" id="howgo" style="--c:#18b56b">Play</button>`; show('how'); $('howb').scrollTop = 0; $('howgo').onclick = e => { e.stopPropagation(); sfx('tap'); show('how', false); done(); }; $('howgo').focus({ preventScroll: true }); }); },
     // How many keys so far. Hidden once the door is open.
     keys(on) { const h = app.home, go = on && h && !h.opened; show('keys', !!go); if (go) $('keys').innerHTML = Array.from({ length: h.need }, (_, i) => KEYI(i < h.won.length)).join(''); },
     coins(hit) { $('purse').innerHTML = COIN + `<span>${save.coins}</span>`; if (hit) { $('purse').classList.remove('hit'); void $('purse').offsetWidth; $('purse').classList.add('hit'); } },

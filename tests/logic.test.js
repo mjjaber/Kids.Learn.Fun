@@ -17,7 +17,7 @@ test('every math question has one right answer among three different options', (
   }
 });
 test('spelling: the bubbles always hold every missing letter', () => {
-  for (const [w, clue] of CLUES.flat()) for (let i = 0; i < 60; i++) { const { holes, bubbles } = makeHoles(w), left = [...bubbles]; assert.ok(holes.length >= 4 && holes.length < w.length && holes.every((h, k) => !k || h > holes[k - 1]), w); for (const h of holes) { const k = left.indexOf(w[h]); assert.ok(k >= 0); left.splice(k, 1); } assert.equal(left.length, 3); assert.ok(!clue.toUpperCase().includes(w)); }
+  for (const [w, clue] of CLUES.flat()) for (let i = 0; i < 60; i++) { const { holes, bubbles } = makeHoles(w), left = [...bubbles]; assert.ok(holes.length >= 3 && holes.length < w.length && holes.every((h, k) => !k || h > holes[k - 1]), w); for (const h of holes) { const k = left.indexOf(w[h]); assert.ok(k >= 0); left.splice(k, 1); } assert.equal(left.length, 2); assert.ok(!clue.toUpperCase().includes(w)); }
 });
 test('Hungry Monster and Lily Hop can always be won', () => {
   for (let age = 0; age < 3; age++) for (let round = 0; round < 6; round++) for (let i = 0; i < 500; i++) {
