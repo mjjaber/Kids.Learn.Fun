@@ -20,6 +20,13 @@ that stays on the island for good.
 Coins and treasure chests pay for hats, fur colours and pet dragons.
 Grown-ups can open any island straight away from the settings button.
 
+## Also here: Rest in Fruit
+`jungle/` is a separate 2D platform game (demo) with **cartoon gore, for teens and adults**. The
+learning game does not link to it. Open `http://localhost:8080/jungle/`. The title and pause screens
+can switch the blood to stuffing. `jungle/sim.js` holds the level and the rules, `art.js` the
+drawing, `main.js` the loop and the deaths, `sound.js` the sound. A bot in `tests/jungle.test.js`
+checks that the level can be finished.
+
 ## Run it
 There is no build step. Serve the folder and open it:
 
