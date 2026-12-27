@@ -25,7 +25,7 @@ export class Blast extends Mini {
   cell(i) { return V3((i % this.cols - (this.cols - 1) / 2) * GAP, ((this.rows - 1) / 2 - (i / this.cols | 0)) * GAP, 0); }
   aim() { const t = makeTarget(this.items.map(g => g.v), this.cols, this.count); this.target = t.target; this.path = t.path; this.hintAt = this.t + 7; this.app.ui.question({ label: 'Swipe gems', text: `Make <b>${t.target}</b>`, count: 0 }); }
   get sum() { return this.chain.reduce((s, i) => s + this.items[i].v, 0); }
-  showSum() { const s = $('q').querySelector('small'); if (!s) return; const n = this.sum; s.textContent = this.chain.length ? `${n}`.replace('-', '\u2212') : 'Swipe gems'; s.style.color = !this.chain.length ? '' : n === this.target ? '#12a86b' : n > this.target && save.age < 2 ? '#e0312a' : ''; }
+  showSum() { const s = $('q').querySelector('small'); if (!s) return; const n = this.sum; s.textContent = this.chain.length ? `${n}`.replace('-', '\u2212') : 'Swipe gems'; s.style.color = !this.chain.length ? '' : n === this.target ? '#12a86b' : n > this.target && save.age !== 2 ? '#e0312a' : ''; }
   clock() { const n = Math.ceil(this.time * 2); if (n === this.bar) return; this.bar = n; this.app.ui.timer(this.time / TIME, this.time < 10); }
   pointer(type, ray) {
     if (this.busy) return; if (type === 'up') { this.release(); return; } if (type === 'move' && !this.chain.length) return;

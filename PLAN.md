@@ -4,7 +4,7 @@ A learning adventure in the spirit of JumpStart, rebuilt for phones and tablets.
 
 ## The idea in one breath
 Mango, a fuzzy little creature, lives on a floating island with a big locked door.
-There is a whole new world behind it, and another behind that: five islands in all. Every game
+There is a whole new world behind it, and another behind that: seven islands in all. Every game
 you win gives a key, and the keys open the next door. Each island looks completely different and
 has a different kind of game, but none is harder than another. At the end waits the Shadow King, then a huge party.
 
@@ -35,12 +35,36 @@ has a different kind of game, but none is harder than another. At the end waits 
 | Word Forge | Vocabulary, spelling | Swipe a wheel of letters to make words |
 | Angle Cannon | Angles | Aim the cannon at the asked angle |
 | Lava Pipes | Planning | Turn the pipes until lava reaches every tile |
-| **Star Kingdom** (world 5) | - | A castle in space, with the Shadow King behind it |
+| **Coral Deep** (world 5) | - | Under the sea: corals, fish, a sunken temple |
+| Pearl Market | Money | Pay the exact price, or give the change |
+| Deep Dive | Number line, estimating | Steer a submarine to the right depth |
+| Robo Sub | Coding | Plan the moves, then watch the submarine follow them |
+| **Dino Jungle** (world 6) | - | Palms, a volcano, long-necked dinosaurs |
+| Fossil Dig | Logic | Numbers tell how far the next bone is |
+| Dino Stomp | Comparing numbers | Stomp the stones from small to big against the clock |
+| Who Am I? | Reading, knowledge | Solve it with as few clues as you can |
+| **Star Kingdom** (world 7) | - | A castle in space, with the Shadow King behind it |
 | Constellations | Coordinates | Tap the points and a picture appears |
 | True or False | Mixed facts | Swipe the cards against the clock |
 | Planet Math | Algebra | Work out the number each planet stands for |
 | The Shadow King | Mixed | Math storm, find the king, word shield, and a beam fight with all the friends. Mango cannot lose |
-| Hat Shop | Saving and spending | Coins buy hats, fur and pet dragons, from 300 to 10000 coins |
+| Hat Shop | Saving and spending | Coins buy hats, fur, wings, trails, rides and pets, from 300 to 50000 coins |
+
+## Friends who need help
+Now and then one of six friends calls from nearby (Pip the penguin, Captain Jack, Bolt the robot, Luna,
+Rexy, Nova). Find three things they lost, then solve two puzzles: a riddle, a row of gems, a magic word
+or nine lamps. The first time brings a special item that cannot be bought and 800 coins; later 400 to 600
+coins and sometimes a mystery egg. "Not now" is fine, and a half-solved puzzle waits.
+
+## Reasons to come back
+- **Medals**: bronze for a win, silver for three stars, gold for three stars with no mistakes (100, 250, 600 coins).
+- **Chests** hold 50 to 150 coins, golden ones 500 or more.
+- **Pets** grow through three sizes when fed; each kind helps in its own way (more coins, luckier boxes and so on).
+- **Mystery egg**: three wins hatch a pet that is not in the shop.
+- **House**: furniture to place and move, walls and floors.
+- **Today**: one gift and three missions. Missing a day never takes anything away.
+- **Sticker book**: 25 stickers on four pages, one secret per island.
+- Missed questions come back later in the math race and in Bubble Bay.
 
 ## How it starts
 A half-minute story, told by Mango: the island, the locked door that opens a crack to show
@@ -51,17 +75,17 @@ It can be skipped, and watched again from the settings.
 ## Keys
 - One key for the first win in each game. Any five of the seven open the door, so nobody gets stuck on one game.
 - The keys show on the door itself and as five small keys at the top of the screen.
-- The other islands work the same way, with five, four, four and three keys. Opening a door gives a prize (500 coins and a glowing fur in Glow Land, then 600 and 800 coins).
+- The other islands work the same way, with three to five keys. Opening a door gives a prize.
 - The party gives 2500 coins, a champion crown and a star dragon, none of them for sale. The island keeps dancing afterwards.
 - All islands stay open; doors lead back and forth.
 
 ## Rules the design follows
 1. **One finger.** Every world works with tap or drag. No virtual joystick.
 2. **One job on screen.** Never more than one question and one big button.
-3. **Made for ages 10 and up.** Short prompts on screen; the voice cheers and never gives an answer away.
+3. **Made for ages 8 and up.** Short prompts on screen; the voice cheers and never gives an answer away.
 4. **Colour means subject.** Pink is math, blue is English, orange is puzzles, purple is music. Scenery stays quiet; an arrow shows the next place to go.
 5. **No game over.** A wrong answer costs nothing; the same question returns, with a hint.
-6. **It adapts.** Pick an age (10-11, 12-13, 14+), then it gets harder or easier as you play.
+6. **It adapts.** Pick an age (8-9, 10-11, 12-13, 14+), then it gets harder or easier as you play.
 7. **Learning is the mechanic.** The answer steers the board or sets off the blast; it is not a quiz popup.
 
 ## Graphics
@@ -77,20 +101,20 @@ Resolution lowers itself automatically on slower devices.
 4. Coins, shop, pets
 5. Glow Land and its five games
 6. Frost Peaks, Dragon Volcano, Star Kingdom, the battle and the party
-7. Automated tests of the learning logic, and a played-through check on phone and tablet sizes
+7. Coral Deep, Dino Jungle, friends, house, medals and the daily page
+8. Automated tests of the learning logic, and a played-through check on phone and tablet sizes
 
 ## If we continue
-- More subjects (money, geography, science) and story chapters
-- Pets that grow, a house to decorate, daily surprises
+- More subjects (geography, science) and story chapters
 - A voice actor for Mango, and composed music
-- Parent area with progress per skill, and several child profiles
+- Several child profiles
 - Accounts and cloud saves (needs children's-privacy review: COPPA / GDPR-K)
 
 ## Pace and excitement
 
 - **No waiting.** Tap a gate and Mango rockets there. Without a tap he slows a little for thinking time, but never stops, and goes through the lane he is in.
 - **Combos.** 3, 5 and 8 right in a row give x2, x3 and x4 coins, flames and faster music. A mistake only ends the combo; nothing is taken away.
-- **Fast!** Quick right answers earn 2 extra coins. Only Gem Blast has a clock, and every game ends in a win.
+- **Fast!** Quick right answers earn 2 extra coins. Only a few games have a clock, and every game ends in a win.
 - **Surprise box** after every win: usually coins, sometimes 100, now and then something to wear. Never anything to do with real money.
 - **Harder sooner.** Questions start one level up and rise faster; three-number sums and two-step questions at the top levels.
 - No flashing screens, so it stays safe for children sensitive to light.

@@ -3,6 +3,7 @@ import { THREE, V3, C, U, uni, std, glow, mesh, group, G, shader, sky, envFrom, 
 import { pickClues, makeHoles } from './logic.js';
 import { bubbleMat } from './hub.js';
 import { save, store } from './save.js';
+import { remember, recall } from './rewards.js';
 import { sfx, speak } from './audio.js';
 const LC = ['#ff4f86', '#ff8f1f', '#12a86b', '#6a4dff', '#0f8fe0', '#d63bc4'];
 
@@ -33,7 +34,7 @@ export class Bay {
   }
   dims() { const pt = this.app.engine.portrait, cam = this.app.engine.camera, d = pt ? 15 : 12.5, H = 2 * Math.tan(25 * PI / 180) * d; return { pt, d, H, W: H * cam.aspect }; }
   enter() {
-    const { app } = this; this.scene.add(app.mango.root, app.fx.points); this.scene.add(app.dragon.root); app.engine.fx.tilt = app.engine.low ? 0 : .5; app.engine.fx.bloom = 1.05; this.words = pickClues(save.age, WN); this.wi = -1; this.miss = 0; this.t = 0; app.ui.progress(0, WN); app.ui.question(null); app.ui.say('Solve the clue and pop the missing letters!'); this.busy = true; this.clearWord(); wait(1.1).then(() => app.world === this && this.next());
+    const { app } = this; this.scene.add(app.mango.root, app.fx.points); this.scene.add(app.dragon.root); app.engine.fx.tilt = app.engine.low ? 0 : .5; app.engine.fx.bloom = 1.05; this.words = pickClues(save.age, WN); { const w = recall(save, 'word', save.age); if (w && !this.words.some(x => x[0] === w.text)) this.words[2] = [w.text, w.clue]; } this.wi = -1; this.miss = 0; this.t = 0; app.ui.progress(0, WN); app.ui.question(null); app.ui.say('Solve the clue and pop the missing letters!'); this.busy = true; this.clearWord(); wait(1.1).then(() => app.world === this && this.next());
   }
   clearWord() { this.slots.clear(); this.letters.clear(); if (this.thing) this.stage.remove(this.thing); this.thing = null; this.items = []; }
   next() {
@@ -50,7 +51,7 @@ export class Bay {
     const { app } = this, st = save.stats.words; if (b.ch === this.word[this.holes[this.at]]) {
       const i = this.holes[this.at++], end = this.at === this.holes.length; b.state = 'fly'; sfx('pop', this.at); app.fx.burst(b.g.position, 22, { colors: [0xffffff, 0x9af0ff, 0xffd0f0], v: 3.2, vy: 1, size: .28, life: .7, k: 1.4 }); b.g.children[0].visible = false; this.wrong = 0; const a = b.g.position.clone(); app.mango.bump(-6); app.shake(.05); if (!this.slips) this.app.ui.pop('', '+1'), app.earn(1, null); if (end) this.busy = true;
       await tween(.24, t => { b.g.position.lerpVectors(a, this.slotPos(i), t); b.g.position.y += sin(t * PI) * .8; b.g.scale.setScalar(lerp(1, .86 * this.slotScale(), t)); }); b.state = 'set'; b.slot = i; const gh = this.slots.children[i]?.userData.ghost; if (gh) gh.visible = false; if (end) this.solved();
-    } else { b.wob = 1; app.miss(); this.wrong++; this.slips++; this.miss++; sfx('bad'); app.mango.play('no', .8);  }
+    } else { b.wob = 1; app.miss(); if (!this.slips) remember(save, 'word', save.age, { text: this.word, clue: this.clue }); this.wrong++; this.slips++; this.miss++; sfx('bad'); app.mango.play('no', .8);  }
     store();
   }
   async solved() {

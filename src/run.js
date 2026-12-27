@@ -3,6 +3,7 @@
 import { THREE, V3, C, U, uni, std, glow, mesh, group, G, shader, sky, envFrom, lights, lerp, damp, clamp, smooth, sin, cos, abs, PI, TAU, rnd, fuse, wait, tween, canvasTex, drawText, coinGeo, coinMat } from './kit.js';
 import { makeQuestion } from './logic.js';
 import { save, store } from './save.js';
+import { remember, recall } from './rewards.js';
 import { sfx, speak } from './audio.js';
 // Each road has its own sky, track and way to play.
 const LOOK = [
@@ -10,7 +11,7 @@ const LOOK = [
   { top: [.05, .22, .55], low: [.6, .2, .3], hz: [1, .55, .2], au: [1, .5, .35], road: [.3, .07, .2], fog: 0xd8704a, fun: ['coins', 'rocks', 'ramp', 'magnet', 'rocks', 'ramp'] },
   { top: [.004, .05, .12], low: [.02, .26, .36], hz: [.35, .95, .85], au: [.2, .5, 1], road: [.03, .2, .36], fog: 0x1f7f8c, fun: ['ramp', 'rocks', 'magnet', 'ramp', 'rocks', 'magnet'] },
 ];
-const BASE = [16, 18, 19]; // speed for each age
+const BASE = [16, 18, 19, 14]; // speed for each age
 const LW = 2.5, TOTAL = 10, GC = [0x22d3ff, 0xff4fa0, 0xffc83d];
 
 const int3 = () => Math.floor(Math.random() * 3);
@@ -74,10 +75,10 @@ export class Run {
     if (kind === 'coins') { let ln = 1; for (let i = 0; i < 15; i++) { if (i && i % 5 === 0) ln = ln === 1 ? (Math.random() < .5 ? 0 : 2) : 1; put(i, ln, -30 - i * 2.4); } }
     if (kind === 'ramp') { this.ramp.position.set(0, 0, -36); const sp = BASE[save.age] * 1.45; for (let i = 0; i < 9; i++) { const t = .08 + i * .11; put(i, 1, -38 - t * sp, 2 + 10.5 * t - 10 * t * t); put(i + 9, i % 2 * 2, -38 - t * sp, 2 + 10.5 * t - 10 * t * t); } }
     if (kind === 'magnet') { this.magnet.position.set((int3() - 1) * LW, 1.2, -30); for (let i = 0; i < 18; i++) put(i, i % 3, -40 - (i / 3 | 0) * 4.4); }
-    if (kind === 'rocks') { let free = 1, k = 0, c = 0; for (let row = 0; row < 3; row++) { free = row ? clamp(free + (Math.random() < .5 ? -1 : 1), 0, 2) : int3(); const z = -34 - row * 14; [0, 1, 2].filter(l => l !== free).slice(0, save.age === 0 ? 1 : 2).forEach(l => { if (k < 5) this.rocks[k++].position.set((l - 1) * LW, .75, z); }); for (let j = 0; j < 4; j++) put(c++, free, z + 3.6 - j * 2.2); } }
+    if (kind === 'rocks') { let free = 1, k = 0, c = 0; for (let row = 0; row < 3; row++) { free = row ? clamp(free + (Math.random() < .5 ? -1 : 1), 0, 2) : int3(); const z = -34 - row * 14; [0, 1, 2].filter(l => l !== free).slice(0, save.age === 0 || save.age === 3 ? 1 : 2).forEach(l => { if (k < 5) this.rocks[k++].position.set((l - 1) * LW, .75, z); }); for (let j = 0; j < 4; j++) put(c++, free, z + 3.6 - j * 2.2); } }
   }
   ask() {
-    this.phase = 'ask'; this.asked = this.t; this.chosen = false; this.dash = 0; this.app.ui.question(null); if (!this.retry) { this.tries = 0; this.q = makeQuestion(save.age, this.r, clamp(Math.floor(save.mathLevel[this.r]), 0, 3)); } const q = this.q; this.passed = false; if (this.retry) q.options = q.options.slice().sort(() => Math.random() - .5);
+    this.phase = 'ask'; this.asked = this.t; this.chosen = false; this.dash = 0; this.app.ui.question(null); if (!this.retry) { this.tries = 0; this.q = recall(save, this.r, save.age) ?? makeQuestion(save.age, this.r, clamp(Math.floor(save.mathLevel[this.r]), 0, 3)); } const q = this.q; this.passed = false; if (this.retry) q.options = q.options.slice().sort(() => Math.random() - .5);
     this.gates.forEach((g, i) => { const x = g.cv.getContext('2d'); x.clearRect(0, 0, 256, 256); const s = String(q.options[i]); drawText(x, s, 128, 128, s.length > 4 ? 84 : s.length > 3 ? 100 : s.length > 2 ? 122 : 168, { fill: '#fff', stroke: '#1a1450', lw: 30 }); g.tx.needsUpdate = true; g.num.visible = true; g.ok = q.options[i] === q.answer; g.m.emissiveIntensity = g.ok && this.tries > 1 ? 3.2 : .8; });
     this.gateG.position.z = -(76 + q.level * 7) - (this.retry ? 14 : 0); this.app.ui.question(q, this.retry);
   }
@@ -89,7 +90,7 @@ export class Run {
     const { app } = this, g = this.gates[this.lane], p = V3((this.lane - 1) * LW, 1.6, -1), lv = save.mathLevel; this.passed = true; const st = save.stats.math; if (!this.retry) st[1]++;
     if (g.ok) {
       const quick = !this.retry && this.t - this.asked < 4; if (!this.retry) { st[0]++; this.right++; lv[this.r] = Math.min(3, lv[this.r] + (quick ? .5 : .34)); } this.n++; sfx('good', Math.min(app.streak, 6)); sfx('whoosh'); this.boost = 1; app.mango.play('yay', .7); app.fx.confetti(p, 30); app.hit(p, 2, quick); app.ui.progress(this.n, TOTAL); app.ui.answer(this.q.answer); this.retry = false; this.fire(p);
-    } else { app.miss(); lv[this.r] = Math.max(0, lv[this.r] - .5); sfx('bad'); this.laugh = 1.2; app.mango.play('no', 1); app.shake(.25); g.num.visible = false; app.fx.burst(p, 18, { color: 0x9aa6d8, v: 4, size: .6, k: .8 }); this.retry = true; this.tries++; this.slow = 1; app.ui.say("Almost! Let's look at it together."); }
+    } else { if (!this.retry) remember(save, this.r, save.age, { ...this.q }); app.miss(); lv[this.r] = Math.max(0, lv[this.r] - .5); sfx('bad'); this.laugh = 1.2; app.mango.play('no', 1); app.shake(.25); g.num.visible = false; app.fx.burst(p, 18, { color: 0x9aa6d8, v: 4, size: .6, k: .8 }); this.retry = true; this.tries++; this.slow = 1; app.ui.say("Almost! Let's look at it together."); }
     store();
   }
   // The gate shoots a comet at the monster.

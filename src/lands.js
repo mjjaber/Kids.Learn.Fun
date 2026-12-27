@@ -1,6 +1,7 @@
-// Frost Peaks, Dragon Volcano and Star Kingdom: their places, colours, plants, landmarks and characters.
+// Frost Peaks, Dragon Volcano, Coral Deep, Dino Jungle and Star Kingdom: their places, colours, plants, landmarks and characters.
 import { THREE, V3, C, uni, std, glow, mesh, group, G, shader, noise, seeded, clamp, lerp, sin, cos, abs, PI, TAU, rnd, mergeGeometries, fuse } from './kit.js';
 import { plant, makeCrystals } from './glowland.js';
+import { model, makeDino } from './things.js';
 
 const MATH = [0xff4f9a, 0xffc14d], ENGLISH = [0x12a8ff, 0x8dffe0], PUZZLE = [0xff9d0a, 0xffe873], SHOP = [0x18b56b, 0xc8ffd8];
 const at = (x, z, [c, c2], label, from) => ({ x, z, c, c2, label, from });
@@ -13,18 +14,32 @@ export const LANDS = {
     door: { look: [0xeaf4ff, 0xb02a2a, 0xe0562a], light: [0x5a0a08, 0xff6a1a, 0xffe08a] }, open: 'All the keys! The fire door is opening!', knock: 'Win four keys to open the fire door!', hello: ['Wow! It is snowing!', 'Welcome to Frost Peaks!'], backLook: { look: [0xeaf4ff, 0x6a3fd0, 0x9a6bff], light: [0x1a0f5a, 0x7a4dff, 0xc8f0ff] },
   },
   lava: {
-    name: 'Dragon Volcano', R: 32, wave: [2.4, 1.5, 3, 1], seed: 190, need: 4, goal: 'door', next: 'star', prize: 800, order: ['meteor', 'forge', 'cannon', 'pipes'],
-    places: { meteor: at(10, -6, MATH, 'Meteor Storm'), forge: at(-11, -7, ENGLISH, 'Word Forge'), cannon: at(21, 6, MATH, 'Angle Cannon'), pipes: at(-21, 5, PUZZLE, 'Lava Pipes'), shop: at(-8, 9, SHOP, 'Hat Shop'), door: at(0, -15, [0x7a4dff, 0xffe9a0], 'Star Kingdom'), back: at(12, 16, [0x8fd0ff, 0xffffff], 'Frost Peaks') },
+    name: 'Dragon Volcano', R: 32, wave: [2.4, 1.5, 3, 1], seed: 190, need: 4, goal: 'door', next: 'coral', prize: 800, order: ['meteor', 'forge', 'cannon', 'pipes'],
+    places: { meteor: at(10, -6, MATH, 'Meteor Storm'), forge: at(-11, -7, ENGLISH, 'Word Forge'), cannon: at(21, 6, MATH, 'Angle Cannon'), pipes: at(-21, 5, PUZZLE, 'Lava Pipes'), shop: at(-8, 9, SHOP, 'Hat Shop'), door: at(0, -15, [0x12b5c8, 0xc8fff0], 'Coral Deep'), back: at(12, 16, [0x8fd0ff, 0xffffff], 'Frost Peaks') },
     pond: V3(9.5, 0, 6.5), chests: [[0, -26], [22, -14], [-23, -12], [-27, 10], [-2, 24]], coins: [[-4.6, 1], [4.6, 3], [15, 0], [-16, -1], [0, 14], [24, -2], [-15, -14], [8, -20], [0, -7]],
     land: { grass: [0x2c2546, 0x453862], sand: 0x8f86a8, wet: 0xff7a1a, rocks: [0xff8a3a, 0xa8402e, 0x5c2634, 0x38182c, 0x200e22] }, blades: [[.05, .035, .12], [.17, .11, .3], [.95, .34, .1]], shine: .5, sparse: .7,
-    door: { look: [0x8a5a6a, 0x4a35b8, 0x7a4dff], light: [0x0c0838, 0x7a4dff, 0xffe9a0] }, open: 'All the keys! The star door is opening!', knock: 'Win four keys to open the star door!', hello: ['Whoa! A real volcano!', 'Welcome to Dragon Volcano!'], backLook: { look: [0x8a5a6a, 0x3f8ad8, 0x8fd0ff], light: [0x2a6ab8, 0x9fd8ff, 0xffffff] },
+    door: { look: [0x8a5a6a, 0x0f7f9a, 0x35c8c8], light: [0x04384f, 0x18b8c8, 0xc8fff0] }, open: 'All the keys! The sea door is opening!', knock: 'Win four keys to open the sea door!', hello: ['Whoa! A real volcano!', 'Welcome to Dragon Volcano!'], backLook: { look: [0x8a5a6a, 0x3f8ad8, 0x8fd0ff], light: [0x2a6ab8, 0x9fd8ff, 0xffffff] },
+  },
+  coral: {
+    name: 'Coral Deep', R: 31, wave: [2, 1.7, 2, 1], seed: 310, need: 3, goal: 'door', next: 'dino', prize: 900, order: ['market', 'dive', 'sub'],
+    places: { market: at(-10, -6, MATH, 'Pearl Market'), dive: at(11, -7, MATH, 'Deep Dive'), sub: at(20, 7, PUZZLE, 'Robo Sub'), shop: at(-8, 9, SHOP, 'Hat Shop'), door: at(0, -15, [0x3fae3a, 0xf0ffb0], 'Dino Jungle'), back: at(-19, 8, [0xff6a2a, 0xffe08a], 'Dragon Volcano') },
+    pond: V3(9, 0, 9.5), chests: [[-4, -26], [23, -12], [-23, -10], [27, 0], [-2, 23]], coins: [[-4.6, 1], [4.6, 3], [15, 0], [-15, -1], [0, 14], [24, -4], [-15, -14], [8, -20], [0, -7]],
+    land: { grass: [0x2f8f98, 0x6fbf9a], sand: 0xf0c88a, wet: 0x2fd0c8, rocks: [0xffb08a, 0xe0708a, 0x9a5aa8, 0x4a4a98, 0x1c2f70] }, blades: [[.01, .16, .24], [.03, .44, .46], [.4, .85, .55]], shine: .2, sparse: .85,
+    door: { look: [0xffe0b8, 0x2f7a35, 0x6fbf4a], light: [0x0f3a14, 0x5abf4a, 0xf6ffb8] }, open: 'All the keys! The jungle door is opening!', knock: 'Win three keys to open the jungle door!', hello: ['Wow! We are under the sea!', 'Welcome to Coral Deep!'], backLook: { look: [0xffe0b8, 0xb02a2a, 0xe0562a], light: [0x5a0a08, 0xff6a1a, 0xffe08a] },
+  },
+  dino: {
+    name: 'Dino Jungle', R: 32, wave: [2.2, 1.6, 1.5, 3.4], seed: 360, need: 3, goal: 'door', next: 'star', prize: 1000, order: ['dig', 'stomp', 'who'],
+    places: { dig: at(10, -6, PUZZLE, 'Fossil Dig'), stomp: at(-11, -7, MATH, 'Dino Stomp'), who: at(-20, 6, ENGLISH, 'Who Am I?'), shop: at(8, 9, SHOP, 'Hat Shop'), door: at(0, -15, [0x7a4dff, 0xffe9a0], 'Star Kingdom'), back: at(20, 8, [0x12b5c8, 0xc8fff0], 'Coral Deep') },
+    pond: V3(-9, 0, 9.5), chests: [[3, -27], [-23, -12], [23, -10], [-28, 1], [2, 24]], coins: [[-4.6, 3], [4.6, 1], [-15, 0], [15, -1], [0, 14], [-24, -3], [15, -14], [-8, -20], [0, -7]],
+    land: { grass: [0x1f7a34, 0x86b832], sand: 0xd8a868, wet: 0x3a8a6a, rocks: [0xc88a5a, 0xa8603f, 0x7a4038, 0x552c3a, 0x351f38] }, blades: [[.02, .18, .05], [.16, .56, .08], [.66, .86, .12]], shine: 0, sparse: 1,
+    door: { look: [0xd8c8a0, 0x4a35b8, 0x7a4dff], light: [0x0c0838, 0x7a4dff, 0xffe9a0] }, open: 'All the keys! The star door is opening!', knock: 'Win three keys to open the star door!', hello: ['Look! Real dinosaurs!', 'Welcome to Dino Jungle!'], backLook: { look: [0xd8c8a0, 0x0f7f9a, 0x35c8c8], light: [0x04384f, 0x18b8c8, 0xc8fff0] },
   },
   star: {
     name: 'Star Kingdom', R: 31, wave: [1.6, 1.6, 2, 2], seed: 230, need: 3, goal: 'door', next: 'boss', prize: 0, order: ['graph', 'truth', 'scale'],
-    places: { graph: at(-10, -6, MATH, 'Constellations'), truth: at(11, -6, ENGLISH, 'True or False'), scale: at(-20, 6, MATH, 'Planet Math'), shop: at(8, 9, SHOP, 'Hat Shop'), door: at(0, -15, [0xff2f6e, 0xffd0a0], 'Shadow Castle'), back: at(20, 9, [0xff6a2a, 0xffe08a], 'Dragon Volcano') },
+    places: { graph: at(-10, -6, MATH, 'Constellations'), truth: at(11, -6, ENGLISH, 'True or False'), scale: at(-20, 6, MATH, 'Planet Math'), shop: at(8, 9, SHOP, 'Hat Shop'), door: at(0, -15, [0xff2f6e, 0xffd0a0], 'Shadow Castle'), back: at(20, 9, [0x3fae3a, 0xf0ffb0], 'Dino Jungle') },
     pond: V3(-9, 0, 9), chests: [[4, -26], [-23, -12], [23, -12], [27, 0], [2, 23]], coins: [[-4.6, 3], [4.6, 1], [-15, 0], [16, -1], [0, 14], [-24, -2], [15, -14], [-8, -20], [0, -7]],
     land: { grass: [0x4a35a8, 0x8a5ad8], sand: 0xffd58a, wet: 0xff8ad8, rocks: [0xffd98a, 0xc88ae0, 0x7a55c8, 0x4a3598, 0x2a1f66] }, blades: [[.12, .05, .38], [.42, .2, .85], [1, .55, .9]], shine: .4, sparse: 1,
-    door: { look: [0xffe6b8, 0x2a1440, 0x4a1a58], light: [0x1a0420, 0xc01f5a, 0xffa0b8] }, open: 'All the keys! The castle gate is opening!', knock: 'Win three keys to open the castle!', hello: ['We made it to the stars!', 'Oh no! The Shadow King took the castle!'], backLook: { look: [0xffe6b8, 0xb02a2a, 0xe0562a], light: [0x5a0a08, 0xff6a1a, 0xffe08a] },
+    door: { look: [0xffe6b8, 0x2a1440, 0x4a1a58], light: [0x1a0420, 0xc01f5a, 0xffa0b8] }, open: 'All the keys! The castle gate is opening!', knock: 'Win three keys to open the castle!', hello: ['We made it to the stars!', 'Oh no! The Shadow King took the castle!'], backLook: { look: [0xffe6b8, 0x2f7a35, 0x6fbf4a], light: [0x0f3a14, 0x5abf4a, 0xf6ffb8] },
   },
 };
 
@@ -44,6 +59,18 @@ export const LAND_AIR = {
     sea: ['vec3(.16,.02,.04)', 'vec3(.6,.1,.03)', 'vec3(2.1,.75,.12)', 'vec3(.7,.16,.1)'], fall: ['vec3(1.4,.3,.04)', 'vec3(2.2,1.1,.25)'], rock: 0x5a4a72, pond: ['vec3(1.1,.18,.02)', 'vec3(1.9,.8,.12)', 'vec3(1.2,.5,.2)'], petals: [0xffb03a, 0xff5a3a], glowPetal: 0xff5a1a,
     motes: { rate: 16, colors: [0xff8a2a, 0xffc24a, 0xff5a1f], size: .2, vy: 1.4 }, step: 0xff9a4a,
   },
+  coral: {
+    fog: [0x1a8fb0, 26, 150], env: .5, light: { sun: 0xfff2d8, k: 2.2, sky: 0x8fd8ff, ground: 0x5a5ac0, h: .95, dir: V3(-5, 15, 5) }, bloom: .6, cloud: [0x3fb0c8, 0x0f4a80, 0x1a7aa8, .02],
+    sky: `float y=d.y; c=mix(vec3(.05,.42,.56),vec3(.03,.2,.44),smoothstep(-.05,.3,y)); c=mix(c,vec3(.25,.85,.95),smoothstep(.25,.95,y)); float az=atan(d.x,-d.z); float ray=vn(vec2(az*9.+uTime*.12,1.))*vn(vec2(az*23.-uTime*.2,4.)); c+=vec3(.5,1.,.9)*ray*smoothstep(-.05,.5,y)*.75; if(y>.05){ vec2 q=d.xz/(y+.1)*2.2; float a=vn(q+uTime*.4),b=vn(q*1.2-uTime*.35+9.); c+=vec3(.7,1.,.95)*pow(1.-abs(a-b),12.)*smoothstep(.15,.6,y)*.9; }`,
+    sea: ['vec3(.02,.12,.32)', 'vec3(.05,.3,.5)', 'vec3(.15,.55,.7)', 'vec3(.05,.36,.5)'], fall: ['vec3(.6,.9,1.)', 'vec3(1.3)'], rock: 0xffa8b8, pond: ['vec3(.35,.2,.7)', 'vec3(.9,.5,1.1)', 'vec3(1.,.9,1.1)'], petals: [0xff9ac8, 0xffe08a], glowPetal: 0xff5fa8,
+    motes: { rate: 14, colors: [0xbff8ff, 0xffffff, 0x8fe8ff], size: .2, vy: 1.5 }, step: 0xffe6b0,
+  },
+  dino: {
+    fog: [0xf0d8a0, 48, 240], env: .75, light: { sun: 0xfff0c0, k: 3.2, sky: 0xc0f0d8, ground: 0x7a8a3a, h: 1.2, dir: V3(8, 13, 7) }, bloom: .45, cloud: [0xfff6dc, 0xa8c8a0, 0xffe0a8, .012],
+    sky: `float y=d.y; c=mix(vec3(1.,.84,.5),vec3(.45,.82,.78),smoothstep(-.02,.28,y)); c=mix(c,vec3(.08,.42,.62),smoothstep(.2,.9,y)); float sd=max(dot(d,normalize(vec3(.5,.26,-.83))),0.); c+=vec3(1.,.8,.4)*(pow(sd,7.)*.35+pow(sd,70.)*.6)+vec3(1.,.95,.75)*smoothstep(.9975,.9985,sd)*4.; if(y>.02){ float n=fbm(d.xz/(y+.18)*1.1+uTime*.014); c=mix(c,vec3(1.08,1.02,.86),smoothstep(.5,.8,n)*smoothstep(.02,.16,y)*.8); }`,
+    sea: ['vec3(.5,.62,.42)', 'vec3(.92,.9,.66)', 'vec3(1.1,1.04,.84)', 'vec3(1.,.85,.52)'], fall: ['vec3(.3,.75,.8)', 'vec3(1.25)'], rock: 0xc8a888, pond: ['vec3(.05,.4,.35)', 'vec3(.25,.8,.6)', 'vec3(1.,.9,.6)'], petals: [0xff7a5a, 0xffd84a], glowPetal: 0,
+    motes: { rate: 4, colors: [0xffe08a, 0xc8ff8a], size: .14, vy: .3 }, step: 0xd9f27a,
+  },
   star: {
     fog: [0x3a2470, 40, 210], env: .85, light: { sun: 0xffe0c0, k: 2.5, sky: 0x9a8aff, ground: 0xb05ac0, h: 1.4, dir: V3(-7, 14, 7) }, bloom: .75, cloud: [0xb8a0f0, 0x4a3598, 0x6a4ab8, .016], uniforms: { _decl: 'uniform float dawn;', u: { dawn } },
     sky: `float y=d.y; float n=fbm(d.xy*3.5+vec2(uTime*.02,0.)),n2=fbm(d.yx*4.+9.); vec3 dark=mix(vec3(.38,.1,.4),vec3(.05,.03,.17),smoothstep(-.02,.4,y)); float sw=fbm(vec2(atan(d.x,-d.z)*2.+y*3.+uTime*.05,y*5.-uTime*.04)); dark=mix(dark,vec3(.03,.01,.07),smoothstep(.45,.75,sw)*.8); dark+=vec3(.8,.1,.35)*pow(max(dot(d,normalize(vec3(0.,.2,-1.))),0.),20.)*.5; vec3 day=mix(vec3(1.1,.62,.36),vec3(.6,.22,.62),smoothstep(-.03,.17,y)); day=mix(day,vec3(.07,.05,.3),smoothstep(.1,.42,y)); day+=vec3(.9,.4,.8)*pow(n,3.)*.9+vec3(.2,.6,1.)*pow(n2,4.); float rb=length(d.xy-vec2(0.,-.18)); if(d.z<0.){ float b=(rb-.52)/.16; day+=.3*step(0.,b)*step(b,1.)*(.5+.5*cos(6.283*(b*.85+vec3(0.,.33,.67))))*smoothstep(0.,.1,b)*smoothstep(1.,.9,b); } c=mix(dark,day,dawn); ${STARS} c+=st*smoothstep(.08,.4,y)*mix(vec3(1.),vec3(1.,.85,.5),hash(sq+3.));`,
@@ -58,6 +85,30 @@ export function makePines(list, lo = 0x2f8f78, hi = 0xffffff, ember = 0) {
   const a = C(lo), b = C(hi), c = C(0), bits = []; for (const [w, h, y] of [[1.05, 1.5, .55], [.82, 1.35, 1.35], [.56, 1.25, 2.15]]) { const g = new THREE.ConeGeometry(w, h, 9, 3).translate(0, y + h / 2, 0).toNonIndexed(), p = g.attributes.position, col = []; for (let i = 0; i < p.count; i++) { const k = clamp((p.getY(i) - y) / h * 1.5 - .15 + (noise(p.getX(i) * 6 + 9, p.getZ(i) * 6 + 9) - .5) * .5); c.copy(a).lerp(b, k); col.push(c.r, c.g, c.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); bits.push(g); }
   const t = new THREE.CylinderGeometry(.16, .24, .8, 8).translate(0, .3, 0).toNonIndexed(); t.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: t.attributes.position.count }, () => [.2, .09, .07]).flat(), 3)); const geo = mergeGeometries([...bits, t]); geo.computeVertexNormals();
   const m = plant({ rough: .8, flat: 1, vc: 1, rim: .6, rimColor: ember ? 0xff7a3a : 0xcfe6ff }, 'pine' + ember, ember ? 'totalEmissiveRadiance+=vec3(1.,.32,.04)*pow(diffuseColor.r,3.)*(1.1+.4*sin(uTime*1.7+vPh));' : ''), o = new THREE.InstancedMesh(geo, m, list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(); list.forEach(([x, y, z, k], i) => o.setMatrixAt(i, M.compose(V3(x, y - .1, z), q.setFromAxisAngle(V3(0, 1, 0), i * 2.4), V3(k, k * (1 + i % 3 * .12), k)))); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; return group(o);
+}
+
+/** Merges parts [geometry, colour] into one shape with vertex colours. */
+const paint = parts => { const geo = mergeGeometries(parts.map(([g, c, c2, h = 1]) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); const a = C(c), b = C(c2 ?? c), k = C(0), p = g.attributes.position, col = []; for (let i = 0; i < p.count; i++) { k.copy(a).lerp(b, clamp(p.getY(i) / h)); col.push(k.r, k.g, k.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g; })); geo.computeVertexNormals(); return geo; };
+const spread = (geo, m, list, tint) => { const o = new THREE.InstancedMesh(geo, m, list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(); list.forEach(([x, y, z, k], i) => { o.setMatrixAt(i, M.compose(V3(x, y - .1, z), q.setFromAxisAngle(V3(0, 1, 0), i * 2.4), V3(k, k * (1 + i % 3 * .14), k))); if (tint) o.setColorAt(i, C(tint[i % tint.length])); }); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; return o; };
+/** Corals: branches, tubes and fans. list: [x, y, z, size] */
+export function makeCorals(list) {
+  const m = plant({ rough: .6, vc: 1, rim: .9, rimColor: 0xc8fff4 }, 'coral', 'totalEmissiveRadiance+=diffuseColor.rgb*.3*smoothstep(.4,2.6,vO.y);'), stick = (x, y, z, a, b, l, w) => new THREE.CylinderGeometry(w * .7, w, l, 9).translate(0, l / 2, 0).rotateZ(a).rotateY(b).translate(x, y, z), tip = (x, y, z, r) => new THREE.SphereGeometry(r, 9, 7).translate(x, y, z), branch = [], tube = [], fan = [];
+  const grow = (p, a, b, l, w, d) => { branch.push([stick(p.x, p.y, p.z, a, b, l, w), 0xffffff]); const e = V3(-sin(a) * l, cos(a) * l, 0).applyAxisAngle(V3(0, 1, 0), b).add(p); branch.push([tip(e.x, e.y, e.z, w * .8), 0xffffff]); if (d) for (const s of [-1, 1]) grow(e, a * .5 + s * .5, b + s * .5 + d, l * .72, w * .72, d - 1); }; grow(V3(), 0, 0, .8, .25, 3);
+  for (const [x, z, h, r] of [[0, 0, 2.2, .3], [.5, .2, 1.6, .26], [-.45, .25, 1.8, .27], [.1, -.5, 1.4, .24], [-.35, -.35, 1.1, .2]]) tube.push([new THREE.CylinderGeometry(r * 1.15, r * .8, h, 14, 1, true).translate(x, h / 2, z), 0xffffff], [new THREE.TorusGeometry(r * 1.12, .07, 8, 18).rotateX(PI / 2).translate(x, h, z), 0xffffff], [new THREE.CircleGeometry(r * 1.05, 14).rotateX(-PI / 2).translate(x, h - .12, z), 0x553355]);
+  for (let i = 0; i < 9; i++) { const a = (i / 8 - .5) * 1.9, l = 2.1 - abs(a) * .5; fan.push([stick(0, .2, 0, a, 0, l, .1), 0xffffff], [tip(-sin(a) * l, .2 + cos(a) * l, 0, .16), 0xffffff]); if (i < 8) for (const k of [.75, 1.25]) fan.push([new THREE.CylinderGeometry(.045, .045, k * .25, 6).rotateZ(PI / 2 + a + .12).translate(-sin(a + .12) * k, .2 + cos(a + .12) * k, 0), 0xffffff]); }
+  return group(spread(paint(branch), m, list.filter((_, i) => i % 3 === 0), [0xff5f8a, 0xff8a4a, 0xffb03a]), spread(paint(tube), m, list.filter((_, i) => i % 3 === 1), [0xb06bff, 0x4a9aff, 0xff7ad0]), spread(paint(fan), m, list.filter((_, i) => i % 3 === 2), [0xffd23f, 0xff5fb8, 0x5fe0a0]));
+}
+/** Tall jungle palms. */
+export function makePalms(list) {
+  const bits = [], bend = y => sin(y * .5) * .5; for (let i = 0; i < 7; i++) bits.push([new THREE.CylinderGeometry(.17 - i * .012, .23 - i * .012, .52, 9).rotateZ(-.12).translate(bend(i * .45), .2 + i * .45, 0), i % 2 ? 0x8a5a38 : 0x6f4528]);
+  const top = V3(bend(3.1), 3.25, 0), leaf = a => { const g = new THREE.PlaneGeometry(.75, 2.1, 2, 7).rotateX(-PI / 2).translate(0, 0, 1.05), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), k = z / 2.1, e = p.getX(i); p.setXYZ(i, e * (.25 + sin(k * PI * .92) * 1.05), .42 * sin(k * 2.2) - k * k * 1.15 - abs(e) * .55, z); } return g.rotateY(a).translate(top.x, top.y, top.z); };
+  for (let i = 0; i < 9; i++) bits.push([leaf(i / 9 * TAU + i % 2 * .1), 0x5fbf3a, 0x1f8a3a, 4.2]); for (let i = 0; i < 3; i++) bits.push([new THREE.SphereGeometry(.17, 10, 8).translate(top.x + cos(i * 2.1) * .24, top.y - .16, sin(i * 2.1) * .24), 0x9a5a2a]);
+  return group(spread(paint(bits), plant({ rough: .7, vc: 1, rim: .5, side: 2 }, 'palm', 'totalEmissiveRadiance+=diffuseColor.rgb*.12;'), list));
+}
+/** Low ferns. */
+export function makeFerns(list) {
+  const bits = []; for (let i = 0; i < 9; i++) { const g = new THREE.PlaneGeometry(.42, 1.15, 2, 5).rotateX(-PI / 2).translate(0, 0, .57), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const z = p.getZ(j), k = z / 1.15; p.setXYZ(j, p.getX(j) * (.3 + sin(k * PI * .9)), .1 + 1.1 * sin(k * 2) * .55 - abs(p.getX(j)) * .4, z); } bits.push([g.rotateY(i / 9 * TAU), 0x2f9a3f, 0x9ad84a, .7]); }
+  return spread(paint(bits), plant({ rough: .7, vc: 1, rim: .4, side: 2 }, 'fern', 'totalEmissiveRadiance+=diffuseColor.rgb*.1;'), list);
 }
 
 /* ---------- characters ---------- */
@@ -92,11 +143,25 @@ export const LANDMARK = {
     const flowM = shader('', `void main(){ float x=abs(vUv.x-.5)*2.; float n=fbm(vec2(vUv.x*3.,vUv.y*9.+uTime*.35)); float a=smoothstep(1.,.6,x+n*.35); vec3 c=mix(vec3(1.2,.16,.02),vec3(2.6,1.2,.25),smoothstep(.35,.7,n)); gl_FragColor=vec4(c,a*smoothstep(0.,.06,vUv.y)); }`, {}, { transparent: true, depthWrite: false, side: THREE.DoubleSide }); for (const [a, w] of [[0, 5], [.75, 3.4], [-.8, 3.8]]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, 62, 1, 1), flowM), d = 25; f.position.set(sin(a) * d, -5, cos(a) * d + 2); f.rotation.order = 'YXZ'; f.rotation.y = a; f.rotation.x = -.59; v.add(f); }
     v.add(mesh(G.sphere(11, 24), glow(0xff7a1f, 2.2), 0, k * .27, 0, { s: [1, .25, 1], cast: false, recv: false })); let next = 2; return (dt, t, fx) => { const y = -8 + k * .3; if (Math.random() < dt * 16) fx.emit(30 + rnd(-7, 7), y, -122, { v: 1.5, vy: 11, g: -1.5, color: [0xff5a1f, 0xffb52e][Math.random() * 2 | 0], size: 5, life: 2.4, drag: .3 }); if ((next -= dt) < 0) { next = rnd(5, 9); for (let i = 0; i < 46; i++) fx.emit(30 + rnd(-4, 4), y, -122, { v: 9, vy: 25, g: -15, color: [0xff4a1a, 0xffc24a, 0xff8a2a][i % 3], size: 4.4, life: 3.4, drag: .15, k: 2 }); } };
   },
+  coral(h) {
+    // a sunken temple, a whale far away, and fish that swim circles over the island
+    const wall = std(0x7fd0c8, { rough: .8, rim: .7 }), t = group(); for (let i = 0; i < 6; i++) t.add(mesh(G.cyl(1.7, 2, i === 1 ? 9 : 16, 16), wall, (i - 2.5) * 7, (i === 1 ? 9 : 16) / 2, 0, { cast: false }), mesh(G.box(5, 1.2, 5, .3), wall, (i - 2.5) * 7, i === 1 ? 9.4 : 16.4, 0, { cast: false })); t.add(mesh(G.box(44, 2.6, 7, .4), wall, 4, 18.4, 0, { cast: false }), mesh(G.box(50, 2, 12, .4), wall, 0, -.4, 0, { cast: false }), mesh(G.shape(q => { q.moveTo(-18, 0); q.lineTo(26, 0); q.lineTo(4, 11); q.lineTo(-18, 0); }, 5, .3), wall, 0, 19.7, -1, { cast: false })); const temple = fuse(t); temple.position.set(14, -13, -92); temple.rotation.set(0, -.25, .04); h.scene.add(temple);
+    const whale = model('whale'); whale.scale.setScalar(11); whale.traverse(o => { o.castShadow = false; }); h.scene.add(whale); const kinds = ['fish', 'turtle', 'jelly', 'fish', 'octo'], swim = Array.from({ length: 13 }, (_, i) => { const g = model(kinds[i % 5]), side = kinds[i % 5] === 'fish'; g.scale.setScalar(side ? .62 : .9); g.userData = { r: 9 + i * 1.6, y: 3.6 + i * 5 % 4, a: i * 2.4, v: (.07 + i % 3 * .03) * (i % 2 ? 1 : -1), up: kinds[i % 5] === 'jelly', side }; h.scene.add(g); return g; });
+    for (const [x, z, k] of [[5.6, -10.5, 'crab'], [-6, 14, 'crab']]) { const c = model(k); c.position.set(x, h.ground(x, z) + .45, z); c.scale.setScalar(.8); h.scene.add(c); h.solids.push({ x, z, r: .8 }); swim.push(c); c.userData = { crab: x }; }
+    return (dt, tt, fx, hero) => { const w = tt * .025; whale.position.set(cos(w) * 70, 22 + sin(tt * .4) * 3, -95 + sin(w) * 30); whale.rotation.y = -w - PI / 2 + (cos(w) > 2 ? 1 : 0); for (const g of swim) { const u = g.userData; if (u.crab) { g.position.x = u.crab + sin(tt * 1.4) * .35; continue; } const a = u.a + tt * u.v * 2; g.position.set(cos(a) * u.r, u.y + sin(tt * .9 + u.a) * .5 + (u.up ? 1.2 : 0), sin(a) * u.r - 5); g.rotation.y = -a + (u.v > 0 ? 0 : PI) - (u.side ? PI / 2 : 0); if (u.up) g.scale.y = .9 + sin(tt * 3 + u.a) * .1; } if (Math.random() < dt * 5) fx.emit(hero.x + rnd(-10, 10), hero.y, hero.z - rnd(12), { v: .2, vy: 2.6, color: 0xd8fbff, size: .42, life: 2.6, drag: .1, k: 1.1 }); };
+  },
+  dino(h) {
+    // green mountains, two giants in the mist, and small ones that walk around on the island
+    const m = std(0xffffff, { vc: 1, flat: 1, rough: .9, rim: .4, rimColor: 0xffe0a0 }); [[-50, -96, 32, 52, 1], [2, -122, 46, 70, 2], [54, -98, 30, 44, 3], [-96, -88, 34, 42, 4], [98, -84, 34, 48, 5]].forEach(([x, z, r, k, s]) => h.scene.add(mesh(peak(r, k, 0x4f9a5a, 0xc8b070, .55, s), m, x, k / 2 - 24, z, { cast: false, recv: false })));
+    const giants = [[-24, -66, 9, 2, 0x6fb0a8], [30, -74, 10, 2, 0x9ab87a], [4, -84, 9, 0, 0x7a9a6a]].map(([x, z, k, kind, c], i) => { const g = makeDino(kind, c); g.scale.setScalar(k); g.position.set(x, -20, z); g.rotation.y = [.6, -.7, .1][i]; g.traverse(o => { o.castShadow = false; }); h.scene.add(g); return g; });
+    const walkers = [[14, 15, 1, 1.1], [-14, -13, 0, 1], [5.5, -10.6, 1, .7]].map(([x, z, kind, k], i) => { const g = makeDino(kind, [0xff9a3a, 0x4fbf5a, 0xb86bff][i]); g.scale.setScalar(k); h.scene.add(g); const s = { x, z, r: 1.1 * k }; h.solids.push(s); return { g, x, z, i }; });
+    return (dt, t) => { giants.forEach((g, i) => { g.position.y = -20 + sin(t * .5 + i * 2) * .5; g.rotation.z = sin(t * .4 + i) * .025; }); for (const w of walkers) { w.g.position.set(w.x, h.ground(w.x, w.z) + abs(sin(t * 2.4 + w.i)) * .12, w.z); w.g.rotation.y = sin(t * .5 + w.i * 2) * .8; w.g.rotation.z = sin(t * 2.4 + w.i) * .04; } };
+  },
   star(h, won) {
     dawn.value = won ? 1 : 0; const wall = std(0xe8d8ff, { rough: .55, rim: .8, rimColor: 0xffc0f0 }), roof = std(0x7a3fd8, { rough: .4, rim: .9 }), gold = std(0xffc02e, { metal: .7, rough: .25, env: 1.3, emissive: 0xffa000, ei: .2 }), win = glow(0xffe08a, 1.8), c = group(), tower = (x, z, r, k) => { c.add(mesh(G.cyl(r, r * 1.12, k, 22), wall, x, k / 2, z, { cast: false }), mesh(G.cyl(r * 1.25, r * 1.1, 1.2, 22), wall, x, k, z, { cast: false }), mesh(G.cone(r * 1.4, r * 3, 22), roof, x, k + r * 1.5 + .5, z, { cast: false }), mesh(G.sphere(r * .22, 12), gold, x, k + r * 3 + .7, z, { cast: false })); for (let y = 4; y < k - 1; y += 5) c.add(mesh(G.box(r * .42, 1.5, .3, .1), win, x, y, z + r * 1.07, { cast: false })); };
     tower(0, -4, 5, 34); tower(-10, 0, 3.6, 24); tower(10, 0, 3.6, 24); tower(-18, 5, 3, 16); tower(18, 5, 3, 16); tower(-5, 6, 2, 19); tower(5, 6, 2, 19); c.add(mesh(G.box(37, 11, 4, .4), wall, 0, 5.5, 5, { cast: false }), mesh(G.cyl(25, 15, 9, 9), std(0x6a4ab8, { flat: 1, rough: .9 }), 0, -4.6, 0, { cast: false }), mesh(new THREE.CircleGeometry(3, 26, 0, PI), std(0x2a1440), 0, 1, 7.1, { cast: false }), mesh(G.star(2.4, .6, 1.1, 5, .2), gold, 0, 9.4, 7.3, { cast: false })); const castle = fuse(c); castle.traverse(o => { o.castShadow = o.receiveShadow = false; }); castle.position.set(-13, -25, -122); castle.scale.setScalar(1.05); h.scene.add(castle);
     const king = makeKing(); king.g.scale.setScalar(5.8); king.g.traverse(o => { o.castShadow = false; }); h.scene.add(king.g); king.g.visible = !won; h.king = king; return (dt, t, fx, hero) => { king.g.visible = !h.free; if (king.g.visible) { king.g.position.set(17 + sin(t * .3) * 5, -7 + sin(t * .7) * 1.6, -150); king.head.rotation.set(.12, clamp((hero.x - king.g.position.x) * .012, -.4, .4), sin(t * .5) * .05); king.hands.forEach((o, i) => { o.position.y = 2.7 + sin(t * .9 + i * 2) * .4; }); } };
   },
 };
-export const floraOf = { frost: l => makePines(l), lava: l => makePines(l, 0x35141f, 0xff5a1a, 1) };
-export const crystalsOf = { frost: l => makeCrystals(l, [0x9fdcff, 0xc8e8ff, 0xb8b0ff]), lava: l => makeCrystals(l, [0xff6a1a, 0xffa02a, 0xe0303a]), star: l => makeCrystals(l, [0xffc83a, 0xff7ad8, 0x8f7aff]) };
+export const floraOf = { frost: l => makePines(l), lava: l => makePines(l, 0x35141f, 0xff5a1a, 1), coral: makeCorals, dino: makePalms };
+export const crystalsOf = { frost: l => makeCrystals(l, [0x9fdcff, 0xc8e8ff, 0xb8b0ff]), lava: l => makeCrystals(l, [0xff6a1a, 0xffa02a, 0xe0303a]), star: l => makeCrystals(l, [0xffc83a, 0xff7ad8, 0x8f7aff]), coral: makeCorals, dino: makeFerns };

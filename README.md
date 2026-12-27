@@ -2,7 +2,7 @@
 
 **Mango and the Magic Door**: a 3D learning adventure for phones and tablets (demo).
 
-Five islands, 23 games and a finale. It is made for ages 10 and up. The first win in each game
+Seven islands, 29 games and a finale. It is made for ages 8 and up. The first win in each game
 gives a key, and the keys of an island open the door to the next one. The islands differ in
 look and in the kind of games, not in difficulty: that depends only on the age group.
 
@@ -12,13 +12,20 @@ look and in the kind of games, not in difficulty: that depends only on the age g
 | **Glow Land** | Clock Tower, Pizza Party, Word Train, Opposites, Singing Mushrooms | 5 |
 | **Frost Peaks** | Snow Slalom, Snowball Fight, Ice Slide, Code Breaker | 4 |
 | **Dragon Volcano** | Meteor Storm, Word Forge, Angle Cannon, Lava Pipes | 4 |
+| **Coral Deep** | Pearl Market, Deep Dive, Robo Sub | 3 |
+| **Dino Jungle** | Fossil Dig, Dino Stomp, Who Am I? | 3 |
 | **Star Kingdom** | Constellations, True or False, Planet Math | 3 |
 
 The last door leads to the battle with the Shadow King, and winning it starts a huge party
 that stays on the island for good.
 
-Coins and treasure chests pay for hats, fur colours and pet dragons.
-Grown-ups can open any island straight away from the settings button.
+Besides the games:
+- **Friends in need.** Six characters turn up on the islands. Find what they lost, solve two puzzles, get a rare prize.
+- **Medals.** Every game has bronze, silver and gold.
+- **Shop.** Hats, fur, wings, trails, rides and pets, up to a 50000-coin dragon to ride. Some can only be won.
+- **Mango's house** to decorate, and pets that grow when fed and help you. Eggs hatch after three wins.
+- **Today**: a gift and three small missions each day. **Sticker book**: friends, sea animals, fossils, secrets.
+- **For grown-ups** (settings button): age group, progress per skill, and a way to open any island straight away.
 
 ## Run it
 There is no build step. Serve the folder and open it:
@@ -35,21 +42,26 @@ Touch the ground to run there. Everything else is a tap. Arrow keys work on a co
 | File | What it holds |
 |---|---|
 | `src/logic.js` | Questions, word lists, clues, sentences, shop prices. **Edit content here.** |
-| `src/logic2.js`, `src/words.js` | The same for the three newer islands |
+| `src/logic2.js`, `src/words.js` | The same for Frost Peaks, Dragon Volcano and Star Kingdom |
+| `src/logic3.js` | The same for Coral Deep, Dino Jungle and the friends' puzzles |
+| `src/rewards.js` | Medals, chests, pet powers, missions, stickers, furniture, skills. **Edit prices here.** |
 | `src/hub.js` | All islands: places, land, sky, walking, keys (`WORLDS` and `AIR` hold what differs) |
-| `src/lands.js` | The three newer islands: colours, plants, landmarks, characters |
+| `src/lands.js` | The five newer islands: colours, plants, landmarks, characters |
 | `src/door.js` | The doors, the giant treasure and the keys |
 | `src/glowland.js` | Mushrooms and crystals of Glow Land |
 | `src/intro.js` | The opening story, the hands-on lesson, and the arrival on each island |
 | `src/run.js`, `src/bay.js`, `src/blast.js` | The math race, spelling and Gem Blast |
 | `src/minis.js` | Hungry Monster, Lily Hop, Word Catch, Match Up |
 | `src/glowgames.js` | Clock Tower, Pizza Party, Word Train, Opposites, Singing Mushrooms |
-| `src/frost.js`, `src/lava.js`, `src/star.js` | The eleven games of the newer islands |
+| `src/frost.js`, `src/lava.js`, `src/star.js` | The eleven games of those three islands |
+| `src/coral.js`, `src/dino.js` | The six games of Coral Deep and Dino Jungle |
+| `src/quests.js`, `src/house.js` | Friends who need help, and Mango's house |
+| `src/things.js` | Models of animals, fossils, friends, food |
 | `src/boss.js`, `src/party.js` | The battle with the Shadow King, and the party |
 | `src/path.js` | How Mango walks around things |
 | `src/mango.js` | Mango, hats, the pet dragon |
 | `src/engine.js`, `src/kit.js` | Renderer, effects and building blocks |
-| `src/audio.js`, `src/save.js`, `src/ui.js` | Sound and voice, saved progress, buttons |
+| `src/audio.js`, `src/save.js`, `src/ui.js`, `src/extras.js` | Sound and voice, saved progress, buttons and screens |
 
 ## The voice
 Every spoken line is a recording in `voice/`, made ahead of time with
