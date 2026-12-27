@@ -18,6 +18,11 @@ add(popp(480),cut[3]+.08,.13);add(popp(700),cut[3]+2.7,.14)
 add(popp(480),cut[4]+.08,.13);[add(click(2100+200*(i%2)),cut[4]+1.75+i*.17,.07) for i in range(8)]
 for i in range(7):add(popp(480),cut[5]+.12+i*.06,.05);add(popp(470+45*i),cut[5]+2.6+i*.25,.13);add(popp(620),cut[5]+5.1+i*.12,.05)
 add(popp(560),cut[6]+.1,.13);add(popp(700),cut[6]+1.0,.13)
+if 'hook' in ''.join(sys.argv[4:]):  # build-up: risers into reveals, a hush before the hadith
+    def riser(d):m=int(d*SR);x=np.arange(m)/m;lo,hi=band(m,200,900),band(m,1500,6000);return (lo*(1-x)+hi*x)*x**2.4
+    def thud():m=int(.5*SR);x=np.arange(m)/SR;return np.sin(TAU*(58*x+26*(1-np.exp(-x*14))/14*6))*np.exp(-x*9)*np.minimum(1,x/.004)
+    out*=1-.85*np.clip((t-9.15)/.35,0,1)*np.clip((12.05-t)/.3,0,1)
+    add(riser(1.5),.47,.30);add(thud(),1.98,.34);add(thud(),.02,.26);add(riser(.9),cut[2]-.92,.20);add(riser(1.0),14.62,.20);add(thud(),15.62,.24);add(riser(2.3),23.65,.16);add(thud(),25.96,.28);add(riser(.8),28.05,.16)
 f=np.minimum(1,(cut[-1]-t)/.4)*np.minimum(1,t/.15);
 if len(sys.argv)>4:  # warmth, gentle levelling and a small bedroom around the voice
     fq=np.fft.rfftfreq(n,1/SR);V=np.fft.rfft(v);V*=(1/(1+(75/np.maximum(fq,1))**4))*(1+.22*np.exp(-((fq-230)/140)**2)+.18*np.exp(-((fq-4500)/2200)**2));v=np.fft.irfft(V,n)

@@ -10,3 +10,7 @@ A 32-second, 1080x1920 3D cartoon with narration. Yusuf, the sets and the animat
 5. `node composite.cjs WORK FRAMES WORK/mix.wav out.mp4` adds titles and captions and encodes. To change only the sound afterwards: `ffmpeg -i out.mp4 -i WORK/mix.wav -map 0:v -map 1:a -c:v copy -c:a aac new.mp4`.
 
 `yusuf.py` is the character, `sets.py` the scenes and acting, `overlay.html` the text. Font: Fredoka (SIL Open Font License).
+
+## Hook version
+
+`python voice_hook.py kokoro-v1.0.onnx voices-v1.0.bin WORK2 FRAMES/cuts.json` records the retention-first script, writing `vo_hook.wav` and its own `timing.json` to WORK2. Then run steps 4 and 5 with WORK2 and `vo_hook.wav`. No 3D rendering is needed. `composite.cjs ... --range a b` does part of the video, so several can run side by side.
