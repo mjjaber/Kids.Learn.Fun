@@ -23,8 +23,9 @@ Grown-ups can open any island straight away from the settings button.
 ## Also here: Rest in Fruit
 `jungle/` is a separate 2D platform game (demo) with **cartoon gore, for teens and adults**. The
 learning game does not link to it. Open `http://localhost:8080/jungle/`. The title and pause screens
-can switch the blood to stuffing. `jungle/sim.js` holds the level and the rules, `art.js` the
-drawing, `main.js` the loop and the deaths, `sound.js` the sound. A bot in `tests/jungle.test.js`
+can switch the blood to stuffing. Six animals to choose from and 22 ways
+to die, one special to each animal. `jungle/sim.js` holds the level and the rules, `art.js` the
+animals and all drawing, `deaths.js` the death scenes, `main.js` the loop, `sound.js` the sound. A bot in `tests/jungle.test.js`
 checks that the level can be finished.
 
 ## Run it

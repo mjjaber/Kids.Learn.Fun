@@ -101,7 +101,14 @@ export function buildLevel() {
   L.solids.push({ x: X(14), y: Y(1.8), w: 1.2 * T, h: 1.8 * T, kind: 'totem' });
   ent('totem', 14, .75, { per: 1.9, ph: 0, reach: 13 * T });
   walker('spiky', 16.6, 15.6, 17.6, 40);
-  // 9. The last jump
+  // 9. Barbecue corner: fire jets, then a cloud with a grudge
+  ground(20, 1);
+  check(1.4);
+  tree(4.2, 5.6, 0, [[-1, 3.1, 'mango'], [1, 3.1, 'mango']]);
+  ent('vent', 6.5, 0, { per: 2.6, ph: 0 }); ent('vent', 9.2, 0, { per: 2.6, ph: 1.3 });
+  tree(12.4, 5.6, 1, [[-1, 3.1, 'cherry'], [0, 3.7, 'cherry'], [1, 3.1, 'cherry']]);
+  ent('cloud', 14.5, 5.3, { a: X(11.5), b: X(18.5), per: 2.7, ph: 0 });
+  // 10. The last jump
   pit(11);
   ent('mover', .8, 0, { w: 2 * T, dx: 2.4 * T, dy: 0, per: 4.4 });
   ent('axe', 5.5, 6.2, { len: 4.9 * T, amp: 1.05, per: 2.4, ph: .4 });
@@ -145,6 +152,12 @@ export const crocAt = (e, t) => { const k = ((t + e.ph) % e.per) / e.per; const 
 // 0 = hidden in the stump, 1 = fully out
 export const snapAt = (e, t) => { const k = (t + e.phase) % 3.2; return k < 1.5 ? 0 : k < 1.75 ? (k - 1.5) / .25 : k < 2.95 ? 1 : (3.2 - k) / .25; };
 
+// fire: 0 = off, up to .5 = sparks as a warning, 1 = burning
+export const ventAt = (e, t) => { const k = (t + e.ph) % e.per; return k < 1.1 ? 0 : k < 1.6 ? .5 : k < 2.45 ? 1 : 0; };
+// the cloud: seconds into its cycle; it stops at 1.5, strikes at 2.1
+export const cloudAt = (e, t) => (t + e.ph) % e.per;
+export const BOLT = [2.1, 2.3];
+
 export const groundAt = (L, x) => { let y = 1e5; for (const s of L.solids) if (s.kind === 'earth' && x >= s.x && x <= s.x + s.w) y = Math.min(y, s.y); return y; };
 
 /* ---------- One step ---------- */
@@ -157,6 +170,8 @@ export function step(G, L, inp) {
 function hero(G, L, inp, dt, t0) {
   const p = G.p;
   p.safe = Math.max(0, p.safe - dt);
+  // stand still for long enough and boredom gets you (once, until you move again)
+  if (inp.x || inp.jump) { p.idle = 0; G.dozed = false; } else if (!G.dozed && (p.idle = (p.idle || 0) + dt) > 20 && p.ground) { G.dozed = true; return die(G, 'bored', p.x, p.y); }
   if (p.swell > 0) { p.swell -= dt; inp = { x: 0, jump: false }; if (p.swell <= 0) { p.swell = 0; return die(G, 'burst', p.x, p.y, { swell: 1 }); } }
   const want = inp.x * SPEED, acc = p.ground ? 2600 : 1900;
   p.vx += Math.max(-acc * dt, Math.min(acc * dt, want - p.vx));
@@ -256,6 +271,12 @@ function things(G, L, dt) {
         if (e.fuse === undefined) { if (live && hit(p, e.x, e.y - 14, 18)) { e.fuse = .38; G.ev.push({ e: 'fuse', x: e.x, y: e.y }); } }
         else if ((e.fuse -= dt) <= 0) { e.gone = true; G.ev.push({ e: 'boom', x: e.x, y: e.y - 16 }); if (live && hit(p, e.x, e.y - 16, 72)) die(G, 'burst', e.x, e.y); }
         break;
+      case 'vent': if (live && ventAt(e, t) === 1 && hit(p, e.x, Math.max(e.y - 135, Math.min(e.y, p.y - 20)), 17)) die(G, 'ash', e.x, e.y); break;
+      case 'cloud': {
+        const k = cloudAt(e, t); if (k < 1.5 && live && p.x > e.a - 200 && p.x < e.b + 200) { const to = Math.max(e.a, Math.min(e.b, p.x)); e.x += Math.max(-190 * dt, Math.min(190 * dt, to - e.x)); }
+        if (k >= BOLT[0] && k - dt < BOLT[0]) G.ev.push({ e: 'bolt', x: e.x, y: groundAt(L, e.x) });
+        if (live && k > BOLT[0] && k < BOLT[1] && Math.abs(p.x - e.x) < 34) die(G, 'zap', e.x, p.y); break;
+      }
       case 'totem': {
         const a = Math.floor((t - dt + e.ph) / e.per), b = Math.floor((t + e.ph) / e.per);
         if (b > a) { G.blades.push({ x: e.x, y: e.y, x0: e.x, reach: e.reach }); G.ev.push({ e: 'shoot', x: e.x, y: e.y }); }
