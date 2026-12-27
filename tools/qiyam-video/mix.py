@@ -1,7 +1,7 @@
-# mix.py <workdir> <cuts.json> <out.wav> : narration + night ambience + soft effects (no musical instruments)
+# mix.py <workdir> <cuts.json> <out.wav> [voice.wav] : narration + night ambience + soft effects (no musical instruments)
 import sys,json,numpy as np,soundfile as sf
 wd=sys.argv[1];cut=[c/24 for c in json.load(open(sys.argv[2]))];SR=48000;n=int(cut[-1]*SR);rng=np.random.default_rng(3);t=np.arange(n)/SR;TAU=2*np.pi
-v,sr=sf.read(wd+'/vo.wav');v=np.interp(np.arange(int(len(v)*SR/sr))/SR,np.arange(len(v))/sr,v)[:n];v=np.pad(v,(0,n-len(v)))
+v,sr=sf.read(wd+'/'+(sys.argv[4] if len(sys.argv)>4 else 'vo.wav'));v=np.interp(np.arange(int(len(v)*SR/sr))/SR,np.arange(len(v))/sr,v)[:n];v=np.pad(v,(0,n-len(v)))
 def band(m,lo,hi):
     f=np.fft.rfftfreq(m,1/SR);X=np.fft.rfft(rng.normal(size=m))/(1+(lo/np.maximum(f,1))**4)/(1+(f/hi)**4)/np.sqrt(np.maximum(f,20));x=np.fft.irfft(X,m);return x/np.abs(x).max()
 out=np.stack([band(n,90,500),band(n,90,500)])*.028
@@ -18,4 +18,10 @@ add(popp(480),cut[3]+.08,.13);add(popp(700),cut[3]+2.7,.14)
 add(popp(480),cut[4]+.08,.13);[add(click(2100+200*(i%2)),cut[4]+1.75+i*.17,.07) for i in range(8)]
 for i in range(7):add(popp(480),cut[5]+.12+i*.06,.05);add(popp(470+45*i),cut[5]+2.6+i*.25,.13);add(popp(620),cut[5]+5.1+i*.12,.05)
 add(popp(560),cut[6]+.1,.13);add(popp(700),cut[6]+1.0,.13)
-f=np.minimum(1,(cut[-1]-t)/.4)*np.minimum(1,t/.15);out=(out+v*.80)*f;out*=.9/np.abs(out).max();sf.write(sys.argv[3],out.T,SR)
+f=np.minimum(1,(cut[-1]-t)/.4)*np.minimum(1,t/.15);
+if len(sys.argv)>4:  # warmth, gentle levelling and a small bedroom around the voice
+    fq=np.fft.rfftfreq(n,1/SR);V=np.fft.rfft(v);V*=(1/(1+(75/np.maximum(fq,1))**4))*(1+.22*np.exp(-((fq-230)/140)**2)+.18*np.exp(-((fq-4500)/2200)**2));v=np.fft.irfft(V,n)
+    e=np.sqrt(np.convolve(v*v,np.ones(2400)/2400,'same'))+1e-4;v=v*np.minimum(1.6,(.12/np.maximum(e,.03))**.35);v/=np.abs(v).max()
+    m=int(.35*SR);x=np.arange(m)/SR
+    for c in(0,1):h=np.zeros(n);h[int(.012*SR)+c*90:][:m]=rng.normal(size=m)[:m]*np.exp(-x*17);h/=np.sqrt((h**2).sum());out[c]+=np.fft.irfft(np.fft.rfft(v)*np.fft.rfft(h)/(1+(fq/5200)**2),n)*.075
+out=(out+v*.80)*f;out*=.9/np.abs(out).max();sf.write(sys.argv[3],out.T,SR)
