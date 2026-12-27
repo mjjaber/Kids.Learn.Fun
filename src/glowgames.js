@@ -75,7 +75,7 @@ export class Pizza extends Mini {
     await wait(.35 + q.need * .09); if (!this.live) return; tween(.8, t => { this.jump = abs(sin(t * PI * 2)) * .5; }, ease.lin); this.round(to, 5);
   }
   update(dt) {
-    const { pt, H, W } = this.frame(.2), m = this.app.mango, t = this.t += dt, k = this.size = pt ? 1.06 : .84; this.pie.position.set(0, pt ? H * .07 : -.32, 0); this.pan.position.copy(this.pie.position); this.pan.scale.setScalar(k); if (this.pie.scale.x > .99) this.pie.scale.setScalar(k);
+    const { pt, H, W } = this.frame(.2), m = this.app.mango, t = this.t += dt, k = this.size = pt ? 1.06 : .84; this.pie.position.set(0, pt ? -H * .03 : -.32, 0); this.pan.position.copy(this.pie.position); this.pan.scale.setScalar(k); if (this.pie.scale.x > .99) this.pie.scale.setScalar(k);
     this.items.forEach((s, i) => { if (s.gone) return; s.k = damp(s.k, s.on ? 1 : 0, 14, dt); s.g.position.set(-sin(s.a) * s.k * .32, cos(s.a) * s.k * .32, s.k * .5); s.g.scale.setScalar(1 + s.k * .04); });
     
     const gy = pt ? -H * .37 : -H * .36; this.guest.scale.setScalar(pt ? .95 : 1.05); this.guest.position.set(pt ? W * .26 : W * .34, gy + (this.jump || 0) + abs(sin(t * 2.2)) * .05, 1); this.guest.rotation.set(0, -.4, sin(t * 2) * .04); m.root.scale.setScalar(pt ? .85 : .95); m.root.position.set(pt ? -W * .28 : -W * .34, gy, 1); m.root.rotation.y = .45; m.look.set(.6, .3, 0); m.update(dt); this.app.dragon.update(dt, V3(pt ? -W * .05 : -W * .2, gy + 2.2, 0), 0); this.sun.follow(V3(0, 0, 0));
@@ -166,7 +166,7 @@ export class Tune extends Mini {
   enter() { this.start('tune', 5); this.tune = makeTune(save.age); this.num = TUNES[save.age].keys; this.caps.forEach((c, i) => { c.g.visible = i < this.num; }); this.app.ui.say('Listen to the mushrooms!'); wait(1.4).then(() => this.live && this.next()); }
   sing(c, k = 1) { c.lit = 1; c.sq = 1; sfx('sing', c.i); const p = c.g.position; for (let i = 0; i < 9 * k; i++) this.app.fx.emit(p.x + rnd(-.5, .5), p.y + 1.9 * c.g.scale.x, p.z + .3, { v: 1, vy: 2, color: this.cols[c.i], size: .35, life: .9, kind: 2, k: 2 }); }
   next() { this.len = TUNES[save.age].len[this.n]; this.play(); }
-  async play() { this.busy = true; this.at = 0; this.idle = 0; const id = this.id = {}, ok = () => this.live && this.id === id; await wait(.35); for (const n of this.tune.slice(0, this.len)) { if (!ok()) return; this.sing(this.caps[n]); await wait([.62, .5, .4, .62][save.age]); } if (!ok()) return; await wait(.15); if (!ok()) return; this.app.ui.say('Your turn!'); this.busy = false; }
+  async play() { this.busy = true; this.at = 0; this.idle = 0; const id = this.id = {}, ok = () => this.live && this.id === id; await wait(.35); for (const n of this.tune.slice(0, this.len)) { if (!ok()) return; this.sing(this.caps[n]); await wait([.7, .62, .52, .74][save.age]); } if (!ok()) return; await wait(.15); if (!ok()) return; this.app.ui.say('Your turn!'); this.busy = false; }
   pointer(type, ray) { if (type !== 'down' || this.busy) return; let c = null, bd = 1.35; for (const q of this.caps) if (q.g.visible) { const d = ray.distanceToPoint(q.g.position.clone().add(V3(0, 1.1 * q.g.scale.x, 0))); if (d < bd) { bd = d; c = q; } } if (c) this.tap(c); }
   async tap(c) {
     this.idle = 0; if (c.i !== this.tune[this.at]) { this.busy = true; this.slips++; this.app.miss(); c.sq = 1; sfx('bad'); this.app.mango.play('no', .9); await wait(.45); if (!this.live) return; this.app.ui.say('Listen again!'); await wait(.8); if (this.live) this.play(); return; }

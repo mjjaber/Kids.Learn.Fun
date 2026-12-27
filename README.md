@@ -38,6 +38,8 @@ It also works on any static host, such as GitHub Pages.
 ## Controls
 Touch the ground to run there. Everything else is a tap. Arrow keys work on a computer.
 
+Every game opens with a short how-to-play card the first time; the ? button brings it back (`src/howto.js`).
+
 ## Where things are
 | File | What it holds |
 |---|---|

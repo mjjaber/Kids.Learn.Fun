@@ -20,6 +20,7 @@ import { party } from './party.js';
 import { story, arrive } from './intro.js';
 import { makeUI } from './ui.js';
 import { ITEMS } from './logic.js';
+import { HOW } from './howto.js';
 import { save, store } from './save.js';
 import { unlock, sfx, setTheme, loadVoice, pump, speak, talking } from './audio.js';
 
@@ -64,7 +65,10 @@ app.go = async (k, from, again) => {
   const home = ISLES.includes(k); if (!app.worlds[k]) { app.ui.say('Here we go!', true); await frame(); app.worlds[k] = home ? new Hub(app, k) : new CLS[k](app); }
   app.key = k; document.body.dataset.game = k; app.world = app.worlds[k]; app.earned = 0; app.slips = 0; f.speed = 0; streak(0); app.mango.root.rotation.set(0, 0, 0); app.mango.poseT = 0; setTheme(theme(k)); if (!home) { used.splice(0, used.length, ...used.filter(u => u !== k), k); while (used.length > 4) forget(used.shift()); }
   if (home) { app.world.mode = 'play'; app.ui.hud(true); app.ui.dot(); app.world.quest.dots(); } else app.ui.hud(true, true);
-  app.world.enter(from); app.hold = false; if (!again) await warm(app.world.scene); app.engine.grace = 1.5; await wait(.1); aim(); await tween(.5, t => { f.iris = t; }); app.busy = false; if (home && save.egg >= EGG_WINS && !app.queued) app.hatching = true; if (app.queued) { const q = app.queued; app.queued = null; app.go(...q); }
+  app.world.enter(from); app.hold = false; if (!again) await warm(app.world.scene); app.engine.grace = 1.5; await wait(.1); aim(); await tween(.5, t => { f.iris = t; }); 
+  // the first visit to a game starts with its how-to-play card; the game waits behind it
+  if (!home && HOW[k] && app.world === app.worlds[k] && !save.helped.includes(k)) { app.paused = true; await app.ui.how(k); app.paused = false; if (!save.helped.includes(k)) { save.helped.push(k); store(); } }
+  app.busy = false; if (home && save.egg >= EGG_WINS && !app.queued) app.hatching = true; if (app.queued) { const q = app.queued; app.queued = null; app.go(...q); }
 };
 // iris closes on Mango
 function aim() { const p = app.mango.root.position.clone(); p.y += 1; p.project(app.engine.camera); if (Math.abs(p.x) < 1 && Math.abs(p.y) < 1) app.engine.fx.irisAt.set(p.x * .5 + .5, p.y * .5 + .5); else app.engine.fx.irisAt.set(.5, .5); }
@@ -110,15 +114,15 @@ app.pic = id => {
 async function hatchNow() { app.hatching = false; const h = app.home; if (app.world !== h || h.mode !== 'play' || app.ui.sheet()) { app.hatching = true; return; } const id = hatch(save); if (!id) return; save.pet = id; store(); app.dress(); const p = app.mango.root.position.clone(); p.y += 2; app.fx.confetti(p, 160); app.mango.play('yay', 2); await app.ui.prize({ title: 'Your egg is open!', what: { id, name: ITEMS.find(i => i.id === id).name }, coins: 0, line: 'Look! A new baby pet!' }); }
 
 const ray = new THREE.Raycaster(), nd = new THREE.Vector2(); let pid = null;
-const send = (type, e) => { nd.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); if (!app.world || app.busy) return; ray.setFromCamera(nd, app.engine.camera); app.world.pointer(type, ray.ray, nd); };
+const send = (type, e) => { nd.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); if (!app.world || app.busy || app.paused) return; ray.setFromCamera(nd, app.engine.camera); app.world.pointer(type, ray.ray, nd); };
 canvas.addEventListener('pointerdown', e => { unlock(); if (pid !== null) return; pid = e.pointerId; try { canvas.setPointerCapture(pid); } catch { /* fine */ } send('down', e); });
 canvas.addEventListener('pointermove', e => { if (e.pointerId === pid) send('move', e); });
 for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, e => { if (e.pointerId === pid) { pid = null; send('up', e); } });
 addEventListener('click', unlock, true); addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
-addEventListener('keydown', e => { app.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = true; if (!e.repeat && !app.busy) app.world?.onkey?.(e.key); }); addEventListener('keyup', e => { app.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; }); addEventListener('blur', () => { app.keys = {}; });
+addEventListener('keydown', e => { app.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = true; if (!e.repeat && !app.busy && !app.paused) app.world?.onkey?.(e.key); }); addEventListener('keyup', e => { app.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; }); addEventListener('blur', () => { app.keys = {}; });
 
 let last = performance.now();
-app.step = dt => { U.time.value += dt; save.time += dt; runTweens(dt); if (app.hatching && !app.busy && app.world === app.home && app.world.mode === 'play' && !app.ui.sheet()) hatchNow(); if (!app.hold) app.world.update(dt); if (app.mult > 1 && !app.hold && app.world !== app.home) { const p = app.mango.root.position, k = app.mango.root.scale.x; for (let i = 0; i < app.mult; i++) if (Math.random() < dt * 22) app.fx.emit(p.x + (Math.random() - .5) * 1.5 * k, p.y + Math.random() * k, p.z - .5 * k, { v: .3, vy: 2.6 * k, color: [0xff4a1a, 0xff9a1f, 0xffd84a][i % 3], size: .62 * k, life: .6, k: 1.5 }); } app.fx.update(dt); if (shakeK > .001) { shakeK *= Math.exp(-7 * dt); const c = app.engine.camera; c.position.x += (Math.random() - .5) * shakeK; c.position.y += (Math.random() - .5) * shakeK; } };
+app.step = dt => { U.time.value += dt; save.time += dt; if (app.paused) dt = 0; else runTweens(dt); if (app.hatching && !app.busy && app.world === app.home && app.world.mode === 'play' && !app.ui.sheet()) hatchNow(); if (!app.hold && !app.paused) app.world.update(dt); if (app.mult > 1 && !app.hold && app.world !== app.home) { const p = app.mango.root.position, k = app.mango.root.scale.x; for (let i = 0; i < app.mult; i++) if (Math.random() < dt * 22) app.fx.emit(p.x + (Math.random() - .5) * 1.5 * k, p.y + Math.random() * k, p.z - .5 * k, { v: .3, vy: 2.6 * k, color: [0xff4a1a, 0xff9a1f, 0xffd84a][i % 3], size: .62 * k, life: .6, k: 1.5 }); } app.fx.update(dt); if (shakeK > .001) { shakeK *= Math.exp(-7 * dt); const c = app.engine.camera; c.position.x += (Math.random() - .5) * shakeK; c.position.y += (Math.random() - .5) * shakeK; } };
 function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (app.pause) return; app.step(Math.min(raw, .05)); app.engine.render(app.world.scene, raw); }
 app.draw = () => app.engine.render(app.world.scene, 1);
 boot().catch(e => { console.error(e); const l = document.getElementById('lt'); if (l) l.textContent = 'Something went wrong. Please reload the page.'; });

@@ -39,7 +39,7 @@ export class Dig extends Mini {
 /* ---------- Dino Stomp ---------- */
 export class Stomp extends Rush {
   constructor(app) { super(app, { body: JUNGLE }); this.rex = makeDino(0); this.scene.add(this.rex); this.rock = [0xffa62b, 0x3fb8ff, 0xff6fae, 0x8b6bff, 0x3fc87a].map(c => std(c, { rough: .4, rim: .8 })); this.base = G.cyl(.92, 1.02, .4, 30).rotateX(PI / 2); this.white = std(0xffffff, { rough: .5 }); this.done = std(0x7a8aa8, { rough: .7 }); this.tiles = []; this.p = V3(); this.from = V3(); this.jump = 1; }
-  enter() { this.rush('stomp', 55, [3, 6], 'Stomp from small to big!'); }
+  enter() { this.rush('stomp', 60, [3, 6], 'Stomp from small to big!'); }
   clear() { this.tiles.forEach(o => this.scene.remove(o.g)); this.tiles = []; }
   go() { this.deal(); }
   deal() {

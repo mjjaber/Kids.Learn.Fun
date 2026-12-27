@@ -9,7 +9,7 @@ import { sfx } from './audio.js';
 
 const bang = () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(128, 128, g => { g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 56, 50, 0, TAU); g.fill(); g.beginPath(); g.moveTo(44, 96); g.lineTo(64, 126); g.lineTo(84, 96); g.fill(); drawText(g, '!', 64, 58, 84, { fill: '#ff3d5a' }); }), transparent: true, depthTest: false, fog: false })); s.renderOrder = 15; return s; };
 export class Quest {
-  constructor(app, hub) { Object.assign(this, { app, hub, phase: 'wait', t: 0, clock: save.helped ? rnd(45, 80) : 14, items: [] }); }
+  constructor(app, hub) { Object.assign(this, { app, hub, phase: 'wait', t: 0, clock: save.rescued ? rnd(45, 80) : 14, items: [] }); }
   /** While a friend is being helped, the usual arrows make room. */
   get on() { return this.phase === 'find' || this.phase === 'talk' || this.phase === 'puzzle'; }
   // where the arrows on the ground lead
@@ -45,7 +45,7 @@ export class Quest {
     const { app, hub } = this; this.puzzles ??= makeQuestPuzzles(save.age); while (this.puzzles.length) { const ok = await app.ui.puzzle(this.puzzles[0], this.f.name, this.g); if (app.world !== hub) return; if (!ok) { this.phase = 'puzzle'; this.asked = true; return this.back(); } this.puzzles.shift(); } this.puzzles = null; this.prize();
   }
   async prize() {
-    const { app, hub } = this, first = !save.stickers.includes(this.id), it = ITEMS.find(i => i.id === this.f.gift), coins = Math.round((first ? 800 : rnd(8, 13) * 50) * boost(save, 'quest') / 10) * 10, P = V3(this.at.x, this.y(this.at) + 1.5, this.at.z); save.helped++; app.note('quest'); app.mango.play('yay', 3); sfx('win'); app.fx.confetti(P, 160); app.fx.burst(P, 60, { colors: [0xffd23f, 0xff5fa8, 0x5ad8ff], v: 8, size: .6, life: 1.4, kind: 2, k: 2 }); this.turn = 1; app.ui.epic('HERO!'); await wait(1.5); if (app.world !== hub) return;
+    const { app, hub } = this, first = !save.stickers.includes(this.id), it = ITEMS.find(i => i.id === this.f.gift), coins = Math.round((first ? 800 : rnd(8, 13) * 50) * boost(save, 'quest') / 10) * 10, P = V3(this.at.x, this.y(this.at) + 1.5, this.at.z); save.rescued++; app.note('quest'); app.mango.play('yay', 3); sfx('win'); app.fx.confetti(P, 160); app.fx.burst(P, 60, { colors: [0xffd23f, 0xff5fa8, 0x5ad8ff], v: 8, size: .6, life: 1.4, kind: 2, k: 2 }); this.turn = 1; app.ui.epic('HERO!'); await wait(1.5); if (app.world !== hub) return;
     app.rain(coins, P, true); let what = null; if (first && !save.owned.includes(it.id)) { save.owned.push(it.id); what = { id: it.id, name: it.name }; } else if (Math.random() < .4 && layEgg(save)) what = { id: 'egg', name: 'Mystery egg' }; store();
     await app.ui.prize({ title: 'You are a hero!', what, coins, line: what ? what.id === 'egg' ? 'A mystery egg! Win three games to hatch it.' : 'You got a very rare prize!' : 'Thank you for your help!' }); if (first) await app.sticker(this.id, 'A new friend!'); if (app.world !== hub) return; this.phase = 'call'; this.go(); this.back();
   }

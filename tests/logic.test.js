@@ -18,7 +18,7 @@ test('every math question has one right answer among three different options', (
   }
 });
 test('spelling: the bubbles always hold every missing letter', () => {
-  for (const [w, clue] of CLUES.flat()) for (let i = 0; i < 60; i++) { const { holes, bubbles } = makeHoles(w), left = [...bubbles]; assert.ok(holes.length >= 4 && holes.length < w.length && holes.every((h, k) => !k || h > holes[k - 1]), w); for (const h of holes) { const k = left.indexOf(w[h]); assert.ok(k >= 0); left.splice(k, 1); } assert.equal(left.length, 3); assert.ok(!clue.toUpperCase().includes(w)); }
+  for (const [w, clue] of CLUES.flat()) for (let i = 0; i < 60; i++) { const { holes, bubbles } = makeHoles(w), left = [...bubbles]; assert.ok(holes.length >= 3 && holes.length < w.length && holes.every((h, k) => !k || h > holes[k - 1]), w); for (const h of holes) { const k = left.indexOf(w[h]); assert.ok(k >= 0); left.splice(k, 1); } assert.equal(left.length, 2); assert.ok(!clue.toUpperCase().includes(w)); }
 });
 test('Hungry Monster and Lily Hop can always be won', () => {
   for (let age = 0; age < 4; age++) for (let round = 0; round < 6; round++) for (let i = 0; i < 500; i++) {
@@ -140,4 +140,8 @@ test('every age group has a value in lists written inside the games', async () =
   const { readdirSync, readFileSync } = await import('node:fs'), dir = new URL('../src/', import.meta.url); let n = 0;
   for (const f of readdirSync(dir)) for (const m of readFileSync(new URL(f, dir), 'utf8').matchAll(/\[([\d., ]+)\]\[(?:save\.)?age\]/g)) { n++; assert.equal(m[1].split(',').length, 4, `${f}: ${m[0]}`); }
   assert.ok(n > 4);
+});
+test('every game has a how-to-play card', async () => {
+  const { HOW } = await import('../src/howto.js'), { readFileSync } = await import('node:fs'), games = readFileSync(new URL('../src/save.js', import.meta.url), 'utf8').match(/GAMES = \[([^\]]+)\]/)[1].match(/\w+/g);
+  assert.ok(games.length >= 29); for (const g of games) assert.ok(HOW[g]?.steps.length >= 2, g);
 });

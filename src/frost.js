@@ -62,7 +62,7 @@ export class Snow extends Rush {
     });
     this.balls = Array.from({ length: 4 }, () => { const m = mesh(G.sphere(.26, 16), white, 0, -90, 0); this.scene.add(m); return m; });
   }
-  enter() { this.rules = makeHunt(save.age); this.k = -1; this.bi = 0; this.rush('snow', 48, [9, 17], 'Snowball fight! Read the rule!'); }
+  enter() { this.rules = makeHunt(save.age); this.k = -1; this.bi = 0; this.rush('snow', 60, [7, 13], 'Snowball fight! Read the rule!'); }
   clear() { this.imps.forEach(i => { if (i.sign) drop(i.sign); i.sign = null; i.on = false; i.up = 0; }); }
   go() { this.rule(); }
   rule() { this.k++; const q = this.q = this.rules[this.k % 3]; this.bag = []; this.imps.forEach(i => { i.on = false; i.t = rnd(.2, 1.2); }); this.app.ui.question({ label: 'Hit the', text: q.text, count: 0 }); this.swap = this.time - 16; }
@@ -74,8 +74,8 @@ export class Snow extends Rush {
   }
   update(dt) {
     const { pt, H, W } = this.frame(.4), m = this.app.mango, t = this.t += dt; this.clock(dt); if (this.run && this.time < this.swap && this.time > 4) this.rule();
-    const cols = pt ? 2 : 3, k = pt ? 1.05 : .84; this.imps.forEach((i, n) => { const c = n % cols, r = n / cols | 0; i.g.scale.setScalar(k); i.g.position.set((c - (cols - 1) / 2) * (pt ? 3.25 : 3.4) + (pt ? 0 : 1), pt ? H * .185 - r * 3 : H * .08 - r * 3.2, r * .4); i.t -= dt; if (this.run) { if (i.on && i.t < 0) { i.on = false; i.t = rnd(.2, .9); } else if (!i.on && i.t < 0 && i.up < .05) this.pop(i); } else i.on = false; i.dizzy = Math.max(0, (i.dizzy || 0) - dt); i.up = damp(i.up, i.on ? 1 : 0, i.dizzy ? 4 : 12, dt); i.b.position.y = -2.1 + i.up * 2.1; i.b.visible = i.up > .02; i.b.rotation.z = i.dizzy ? sin(t * 30) * .3 : sin(t * 3 + n) * .05; });
-    snowfall(this.app.fx, W / 2, H / 2, dt, 2); m.root.scale.setScalar(pt ? .85 : 1.15); m.root.position.set(pt ? -W * .24 : -W * .36, -H * .455, 2); m.root.rotation.y = pt ? .5 : .8; m.look.set(.4, .6, 0); m.update(dt); this.app.dragon.update(dt, V3(pt ? W * .27 : -W * .4, -H * (pt ? .4 : .02), 1.5), 0); this.sun.follow(V3(0, 0, 0));
+    const cols = pt ? 2 : 3, k = pt ? 1.05 : .84; this.imps.forEach((i, n) => { const c = n % cols, r = n / cols | 0; i.g.scale.setScalar(k); i.g.position.set((c - (cols - 1) / 2) * (pt ? 3.25 : 3.4) + (pt ? 0 : 1), pt ? H * .135 - r * 2.85 : H * .08 - r * 3.2, r * .4); i.t -= dt; if (this.run) { if (i.on && i.t < 0) { i.on = false; i.t = rnd(.2, .9); } else if (!i.on && i.t < 0 && i.up < .05) this.pop(i); } else i.on = false; i.dizzy = Math.max(0, (i.dizzy || 0) - dt); i.up = damp(i.up, i.on ? 1 : 0, i.dizzy ? 4 : 12, dt); i.b.position.y = -2.1 + i.up * 2.1; i.b.visible = i.up > .02; i.b.rotation.z = i.dizzy ? sin(t * 30) * .3 : sin(t * 3 + n) * .05; });
+    snowfall(this.app.fx, W / 2, H / 2, dt, 2); m.root.scale.setScalar(pt ? .6 : 1.15); m.root.position.set(pt ? -W * .36 : -W * .36, pt ? -H * .47 : -H * .455, 2); m.root.rotation.y = pt ? .5 : .8; m.look.set(.4, .6, 0); m.update(dt); this.app.dragon.update(dt, V3(pt ? W * .27 : -W * .4, -H * (pt ? .4 : .02), 1.5), 0); this.sun.follow(V3(0, 0, 0));
   }
 }
 
@@ -103,7 +103,7 @@ export class Slide extends Mini {
     if (this.moves >= q.moves + 3) { const h = solveSlide(this.at, q.rocks, q.goal); if (h) { const [x, y] = DIRS[h.dir]; this.tip.position.copy(b).add(V3(x * .85, .25, y * .85)); this.tip.rotation.y = [0, -PI / 2, PI, PI / 2][h.dir]; } }
   }
   update(dt) {
-    const { app } = this, m = app.mango, c = app.engine.camera, t = this.t += dt, asp = c.aspect, pt = app.engine.portrait, d = pt ? 8.6 / asp / .63 : 14.8; if (c.fov !== 35) { c.fov = 35; c.updateProjectionMatrix(); } c.position.set(0, d * .87, d * .5); c.lookAt(0, 0, pt ? -.3 : -.55);
+    const { app } = this, m = app.mango, c = app.engine.camera, t = this.t += dt, asp = c.aspect, pt = app.engine.portrait, d = pt ? 8.6 / asp / .6 : 14.8; if (c.fov !== 35) { c.fov = 35; c.updateProjectionMatrix(); } c.position.set(0, d * .87, d * .5); c.lookAt(0, 0, pt ? -1.35 : -.55);
     this.gem.rotation.y = t * 1.8; this.gem.position.y = sin(t * 3) * .08; this.ring.scale.setScalar(1 + sin(t * 4) * .1); if (this.tip.position.y > 0) this.tip.position.y = .25 + abs(sin(t * 5)) * .2; m.root.scale.setScalar(.56); m.root.position.set(this.p.x, 0, this.p.z); let f = this.face - m.root.rotation.y; f = Math.atan2(sin(f), cos(f)); m.root.rotation.set(0, m.root.rotation.y + f * (1 - Math.exp(-14 * dt)), 0); m.update(dt); app.dragon.update(dt, V3(pt ? 2.6 : 6.4, .8, pt ? 5.6 : 1), -.3); snowfall(app.fx, 5, 5, dt); this.sun.follow(V3(0, 0, 0));
   }
 }
