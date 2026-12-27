@@ -98,7 +98,7 @@ def town():
         L=(f(1),e(1),(pi*(1-st),0,0),'fist');Rr=(f(-1),e(-1),(pi*(1-st),0,0),'fist')
         if w>.02:
             wv=sin((t-3.45)*13)*.28*w;L=(vmix((.40,-.05,.60),(.50,-.22,1.12),w),vmix((.4,.02,.8),(.44,-.05,.82),w),(pi*(1-w),wv,0),'open')
-        y.root.location.z=-1.15*(1-s);y.pose(L=L,R=Rr,blink=max(st,.0) if t<3.5 else ss(3.95,4.0,t)-ss(4.05,4.1,t),mouth='open' if .3<st or w>.4 else 'smile',talk=.6+.5*st,head=(-.18*st,.05*w,0),brow=.4+.6*w)
+        y.root.location.z=-1.65*(1-s);y.pose(L=L,R=Rr,blink=max(st,.0) if t<3.5 else ss(3.95,4.0,t)-ss(4.05,4.1,t),mouth='open' if .3<st or w>.4 else 'smile',talk=.6+.5*st,head=(-.18*st,.05*w,0),brow=.4+.6*w)
         for i,c in enumerate(cl1):c.location.x+=.004*(1 if i%2 else -1)
     return fr
 
