@@ -52,6 +52,15 @@ const S = {
   meow: () => { tone(500, 950, .22, 'sawtooth', .09); tone(950, 420, .4, 'sawtooth', .09, .2); },
   slide: () => tone(1300, 240, .7, 'sine', .16),
   snore: () => { noise(160, 420, .6, .35, 0, 'bandpass', 3); tone(900, 500, .4, 'sine', .07, .65); },
+  freeze: () => { tone(1800, 3600, .3, 'sine', .14); noise(6000, 9000, .4, .3, 0, 'highpass'); },
+  shatter: () => { for (let i = 0; i < 8; i++) tone(2200 + Math.random() * 2600, 1500, .12, 'triangle', .1, i * .03); noise(5000, 2500, .25, .5, 0, 'highpass'); },
+  squeak: () => { for (let i = 0; i < 5; i++) tone(700 + i % 2 * 500, 1300 - i % 2 * 500, .09, 'sawtooth', .08, i * .11); },
+  boing: () => { tone(180, 720, .22, 'triangle', .3); tone(720, 420, .16, 'triangle', .16, .2); },
+  roar: () => { tone(150, 50, 1, 'sawtooth', .35); noise(400, 120, 1, .8, 0, 'lowpass'); },
+  laugh: () => { for (let i = 0; i < 6; i++) tone(620 - i * 35, 430 - i * 30, .1, 'square', .09, i * .12); },
+  ouch: () => { noise(900, 200, .16, .6); tone(500, 120, .3, 'square', .18); },
+  pepper: () => [0, 4, 7, 12, 16].forEach((n, i) => tone(330 * 2 ** (n / 12), 330 * 2 ** (n / 12), .12, 'square', .1, i * .06)),
+  fanfare: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, i === 5 ? .8 : .16, 'square', .1, i * .14)),
   bounce: () => tone(200, 330, .1, 'sine', .22),
   check: () => { tone(392, 392, .16, 'square', .1); tone(587, 587, .28, 'square', .1, .13); },
   gulp: () => { noise(700, 140, .4, .7, 0, 'lowpass'); for (let i = 0; i < 5; i++) tone(200 + i * 40, 500, .08, 'sine', .15, .35 + i * .13); },
@@ -62,8 +71,11 @@ const S = {
 export const sfx = (n, ...a) => { if (ac && ac.state === 'running' && !mute) S[n]?.(...a); };
 
 // A much too cheerful tune
-const mid = n => 440 * 2 ** ((n - 69) / 12), CH = [[48, 64, 67, 72], [45, 64, 69, 72], [41, 65, 69, 72], [43, 62, 67, 71]];
+const mid = n => 440 * 2 ** ((n + style[0] - (style[2] && [4, 9, 11].includes(n % 12) ? 1 : 0) - 69) / 12), CH = [[48, 64, 67, 72], [45, 64, 69, 72], [41, 65, 69, 72], [43, 62, 67, 71]];
 const MEL = [76, 0, 79, 0, 81, 79, 76, 0, 72, 0, 76, 0, 74, 72, 69, 0, 72, 0, 77, 0, 81, 0, 79, 77, 74, 0, 71, 74, 79, 0, 0, 0, 76, 0, 79, 0, 84, 81, 79, 0, 76, 79, 76, 72, 69, 0, 72, 0, 77, 76, 77, 81, 79, 77, 76, 74, 71, 74, 79, 83, 84, 0, 0, 0];
+// style: [semitones up or down, seconds per half-beat, 1 for minor]; quick: a boss or a hot pepper
+let style = [0, .158, 0], quick = 1;
+export const mood = (s, q = 1) => { style = s; quick = q; };
 export const tune = on => { playing = on; if (ac) next = Math.max(next, ac.currentTime + .1); };
 export function tick() {
   if (!ac || !playing || ac.state !== 'running') return;
@@ -73,6 +85,6 @@ export function tick() {
     if (e % 4 === 0) tone(mid(c[0] + (e % 8 ? 7 : 0)), mid(c[0] + (e % 8 ? 7 : 0)), .3, 'triangle', .55, at, music);
     if (e % 4 === 2 || e % 8 === 7) c.slice(1).forEach((n, i) => tone(mid(n), mid(n), .16, 'triangle', .2, at + i * .012, music));
     if (MEL[e]) tone(mid(MEL[e]), mid(MEL[e]), .24, 'sine', .34, at, music);
-    beat++; next += .158;
+    beat++; next += style[1] / quick;
   }
 }

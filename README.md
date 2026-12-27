@@ -23,10 +23,20 @@ Grown-ups can open any island straight away from the settings button.
 ## Also here: Rest in Fruit
 `jungle/` is a separate 2D platform game (demo) with **cartoon gore, for teens and adults**. The
 learning game does not link to it. Open `http://localhost:8080/jungle/`. The title and pause screens
-can switch the blood to stuffing. Six animals to choose from and 22 ways
-to die, one special to each animal. `jungle/sim.js` holds the level and the rules, `art.js` the
-animals and all drawing, `deaths.js` the death scenes, `main.js` the loop, `sound.js` the sound. A bot in `tests/jungle.test.js`
-checks that the level can be finished.
+can switch the blood to stuffing. Four worlds
+with a boss each, six animals with their own ability, and 26 ways to die. It is also served from
+Pocket Arcade (`mjjaber.github.io/rest-in-fruit/`); copy the files there after a change, with the font
+path set to `lilita.woff2`.
+
+| File | What it holds |
+|---|---|
+| `jungle/levels.js` | The four levels. **Edit levels here.** |
+| `jungle/sim.js`, `jungle/boss.js` | Physics, monsters, traps, abilities; the bosses |
+| `jungle/art.js`, `jungle/themes.js` | Animals, monsters and bosses; the look of each world |
+| `jungle/deaths.js` | The death scenes |
+| `jungle/main.js`, `jungle/sound.js` | The loop and menus; the sound |
+
+A bot (`tests/jungle-bot.js`) plays every level to the end without any animal's ability.
 
 ## Run it
 There is no build step. Serve the folder and open it:

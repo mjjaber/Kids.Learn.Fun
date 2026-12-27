@@ -4,6 +4,7 @@
 export const FOR = { // what each danger can lead to
   slice: ['head', 'slip'], half: ['half', 'hop'], chomp: ['stagger', 'swallow'], squash: ['flat', 'paper'], spike: ['spike'],
   needles: ['needles', 'balloon'], burst: ['burst'], croc: ['croc'], ash: ['ash'], zap: ['zap'], bored: ['bored'],
+  freeze: ['ice'], icicle: ['unicorn'], melt: ['melt'], twist: ['twist'],
 };
 export const OWN = ['reattach', 'bbq', 'dash', 'undies', 'nine', 'legs']; // one per animal, see CAST in art.js
 export const OWN_FOR = ['slice', 'half', 'chomp', 'squash', 'needles', 'ash', 'zap'];
@@ -13,12 +14,13 @@ export const LINES = {
   stagger: ['Snack time', 'Brain food', 'Table for one'], swallow: ['Compliments to the chef', 'Down in one'], flat: ['Flat broke', 'Under pressure'], paper: ['Paper cut', 'Light as a feather'],
   spike: ['Got the point', 'Stuck around', 'Kebab!'], needles: ['Never hug a spiky', 'Acupuncture'], balloon: ['Slow puncture', 'Pffffft'], burst: ['All over the place', 'Went to pieces'],
   croc: ['See you later', 'Do not feed the crocs', 'Bath time is over'], ash: ['Well done', 'Extra crispy', 'Forgot the sunscreen'], zap: ['Shocking', 'Watts up?', 'Phone at 100%'], bored: ['Bored to death'],
+  ice: ['Chill out', 'Best served cold', 'Freezer burn'], unicorn: ['Get to the point', 'Brain freeze'], melt: ['I will be back', 'Hot tub, one star'], twist: ['Twisted', 'It is a poodle', 'Party favour'],
   reattach: ['Good as new', 'Looking back on life'], bbq: ['Bacon and kin', 'Hog heaven'], dash: ['Did not need it anyway', 'Winner, winner'], undies: ['Shell shock', 'Caught with the shell down'], nine: ['Nine down, none to go', 'Bulk discount'], legs: ['Legged it', 'Out for a run'],
 };
-export const LASTS = { slip: 3, hop: 2.7, swallow: 2.6, paper: 3.1, balloon: 2.7, ash: 2.9, zap: 3.1, bored: 3.4, reattach: 3.5, bbq: 2.6, dash: 3.7, undies: 3.3, nine: 3.6, legs: 3.4, croc: 1.9 };
+export const LASTS = { slip: 3, hop: 2.7, swallow: 2.6, paper: 3.1, balloon: 2.7, ash: 2.9, zap: 3.1, bored: 3.4, reattach: 3.5, bbq: 2.6, dash: 3.7, undies: 3.3, nine: 3.6, legs: 3.4, croc: 1.9, ice: 3, unicorn: 3.3, melt: 2.9, twist: 3.1 };
 
 const topple = (p, dt, dir) => { p.rot += (dir * 1.5 - p.rot) * Math.min(1, dt * 9); };
-const chewed = (k, e, wait) => { const m = k.near(e.by, e.sx); if (m) { m.full = 1; m.vx = 0; m.v = 0; k.later(wait, () => { m.full = 0; }); } return m; };
+const chewed = (k, e, wait) => { const m = k.near(e.by, e.sx); if (m) { m.full = 1; if (e.by !== 'boss') { m.vx = 0; m.v = 0; } k.later(wait, () => { m.full = 0; }); } return m; };
 
 export const DEATHS = {
   head(k, e) {
@@ -79,6 +81,27 @@ export const DEATHS = {
   ash(k, e) { const { x, face } = e, f = k.floorAt(x, e.y); k.sfx('fire'); k.add('char', x, f, { face, still: 1 }); k.puff(x, f - 40, 16, '#ff7a12', 200, 14); k.later(.6, () => k.say(x, f - 95, '*cough*')); k.later(1.25, () => { k.sfx('crumble'); k.puff(x, f - 20, 14, '#5b4a50', 90, 12); }); },
   zap(k, e) { const { x, face } = e, f = k.floorAt(x, e.y); k.sfx('zap'); k.add('zap', x, f, { face, still: 1, life: 1 }); k.later(1, () => { k.puff(x, f - 40, 10, '#5b4a50', 90, 14); k.add('char', x, f, { face, still: 1 }); }); k.later(2.25, () => k.sfx('crumble')); },
   bored(k, e) { const { x, y, face } = e; k.sfx('snore'); k.add('bones', x, y, { face, still: 1 }); k.later(1, () => { k.sfx('pop'); k.puff(x, y - 30, 12, '#fff', 110, 10); }); k.later(1.5, () => k.say(x, y - 90, 'Press something!', '#fff', 1.8)); },
+
+  ice(k, e) {
+    const { x, face, dir } = e, f = Math.min(k.water(x) ?? 1e4, k.floorAt(x, e.y - 40)), v = k.floorAt(x + dir * 70, e.y - 40) === f ? dir * 60 : 0; k.sfx('freeze');
+    const p = k.add('ice', x, f, { face, life: 1.9, tick(q, dt) { q.x += v * dt * (q.age < 1.3 ? 1 : 0); q.y = f; } }); k.puff(x, f - 40, 12, '#e8f8ff', 140, 9);
+    k.later(.6, () => k.say(x, f - 116, 'B-b-brrr')); k.later(1.5, () => k.sfx('shing'));
+    k.later(1.88, () => { k.sfx('shatter'); k.shake(.7); k.spray(p.x, f - 40, 22, 0, -240, 260); for (let i = 0; i < 10; i++) k.add('shard', p.x, f - 45, { vx: k.R(-300, 300), vy: k.R(-560, -200), vr: k.R(-9, 9), rad: 9 }); k.add('head', p.x, f - 46, { face, vy: -520, vx: dir * 60, vr: 6, rad: 20 }); for (const s of [-1, 1]) k.add('arm', p.x, f - 24, { vx: s * 220, vy: -380, vr: s * 9, rad: 6 }); });
+  },
+  unicorn(k, e) {
+    const { x, face } = e, f = k.floorAt(x, e.y); k.sfx('slice'); k.spray(x, f - 60, 20, 0, -220, 140);
+    k.add('unicorn', x, f, { face, tick(p, dt) { if (p.age > 2.2) topple(p, dt, -face); else if (p.age > .5) { p.y = f - Math.abs(Math.sin(p.age * 9)) * 14; if (Math.random() < .5) k.puff(p.x - face * 20, p.y - 20, 1, ['#ff5f86', '#ffc21f', '#8ce36b', '#5fd0de', '#b58cff'][Math.random() * 5 | 0], 90, 9); } } });
+    k.later(.6, () => { k.sfx('tada'); k.say(x, f - 118, "I'm a unicorn!", '#ff9de0', 1.6); }); k.later(2.4, () => k.sfx('thud'));
+  },
+  melt(k, e) {
+    const { x, face } = e, w = k.water(x) ?? e.y; k.sfx('fire'); k.puff(x, w, 16, '#ffb01f', 200, 12);
+    k.add('melt', x, w + 6, { face, life: 1.5, tick(p) { p.y = w + 6 + p.age * 52; } }); k.later(1.15, () => { k.add('thumb', x, w - 8, { tick(p) { p.y = w - 8 + Math.max(0, p.age - .7) * 70; } }); k.sfx('pop'); }); k.later(1.2, () => k.say(x, w - 70, 'Worth it.', '#ffe34d', 1.3)); for (let i = 0; i < 5; i++) k.later(.3 + i * .3, () => k.sfx('drip'));
+  },
+  twist(k, e) {
+    const { x, face } = e, f = k.floorAt(x, e.y); k.sfx('squeak'); k.puff(x, f - 30, 12, '#fff', 150, 9);
+    k.add('twist', x, f, { face, life: 2.3, tick(p) { if (p.age > .9) p.y = f - (p.age - .9) * 110; p.x = x + Math.sin(p.age * 3) * 16; p.rot = Math.sin(p.age * 4) * .1; } });
+    k.later(.5, () => k.say(x, f - 125, 'Ta-daaa!', '#ffe34d', 1.1)); k.later(2.28, () => { k.sfx('pop'); k.puff(x, f - 190, 16, '#ff9de0', 230, 9); k.spray(x, f - 190, 40, 0, -60, 240); k.add('eye', x, f - 190, { vx: 60, vy: -160, vr: 6, rad: 7 }); });
+  },
 
   /* ----- One for each animal ----- */
   reattach(k, e) { // red panda
