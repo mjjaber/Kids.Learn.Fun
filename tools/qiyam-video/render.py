@@ -6,7 +6,7 @@ first={};[first.setdefault(l['shot'],l['t0']) for l in T['lines']];cut=[0]+[roun
 B={1:sets.town,2:lambda:sets.room('sujood'),3:lambda:sets.room('dua'),4:lambda:sets.stage('when'),5:lambda:sets.stage('long'),6:lambda:sets.stage('often'),7:lambda:sets.room('end')}
 json.dump(cut,open(out+'/cuts.json','w'))
 def setup():
-    bpy.ops.wm.read_factory_settings(use_empty=True);lib._m.clear();S=bpy.context.scene;R=S.render;R.engine='CYCLES';c=S.cycles;c.samples=SAMP;c.use_adaptive_sampling=True;c.adaptive_threshold=.03;c.use_denoising=True;c.denoiser='OPENIMAGEDENOISE';c.denoising_prefilter='ACCURATE';c.max_bounces=3;c.diffuse_bounces=1;c.glossy_bounces=2;c.transmission_bounces=1;c.sample_clamp_indirect=3;c.caustics_reflective=False;c.seed=1
+    bpy.ops.wm.read_factory_settings(use_empty=True);lib._m.clear();S=bpy.context.scene;R=S.render;R.engine='CYCLES';c=S.cycles;c.samples=SAMP;c.use_adaptive_sampling=True;c.adaptive_threshold=.03;c.use_denoising=True;c.denoiser='OPENIMAGEDENOISE';c.denoising_prefilter='ACCURATE';c.denoising_quality='FAST';c.max_bounces=3;c.diffuse_bounces=1;c.glossy_bounces=2;c.transmission_bounces=1;c.sample_clamp_indirect=3;c.caustics_reflective=False;c.seed=1
     R.use_persistent_data=True;R.resolution_x=720;R.resolution_y=1280;R.resolution_percentage=pct;S.view_settings.view_transform='Khronos PBR Neutral';S.view_settings.exposure=.12;R.image_settings.file_format='PNG';R.image_settings.compression=15
 def bake():  # freeze modifiers so nothing is rebuilt per frame
     dg=bpy.context.evaluated_depsgraph_get();L=[o for o in bpy.data.objects if o.type=='MESH' and len(o.modifiers)]
