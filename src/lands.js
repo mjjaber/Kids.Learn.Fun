@@ -10,7 +10,7 @@ export const LANDS = {
     places: { board: at(-10, -6, MATH, 'Snow Slalom'), snow: at(11, -7, ENGLISH, 'Snowball Fight'), slide: at(-20, 6, PUZZLE, 'Ice Slide'), code: at(21, 5, PUZZLE, 'Code Breaker'), shop: at(8, 9, SHOP, 'Hat Shop'), door: at(0, -15, [0xff5a2a, 0xffe0a0], 'Dragon Volcano'), back: at(-12, 16, [0x8b4dff, 0xc8f8ff], 'Glow Land') },
     pond: V3(-9.5, 0, 6.5), chests: [[0, -26], [-22, -14], [23, -12], [27, 10], [2, 24]], coins: [[-4.6, 3], [4.6, 1], [-15, 0], [16, -1], [0, 14], [-24, -2], [15, -14], [-8, -20], [0, -7]],
     land: { grass: [0xcfe0fb, 0xffffff], sand: 0x8fb8ea, wet: 0x62c4ee, rocks: [0xe8f3ff, 0x9fc3ee, 0x6f94d4, 0x4c6ab0, 0x33488a] }, blades: [[.36, .52, .82], [.62, .78, 1], [.86, .94, 1]], shine: .12, sparse: .35,
-    door: { look: [0xeaf4ff, 0xb02a2a, 0xe0562a], light: [0x5a0a08, 0xff6a1a, 0xffe08a] }, open: 'All the keys! The fire door is opening!', knock: 'Win four keys to open the fire door!', hello: ['Brrr! It is snowing!', 'Welcome to Frost Peaks!'], backLook: { look: [0xeaf4ff, 0x6a3fd0, 0x9a6bff], light: [0x1a0f5a, 0x7a4dff, 0xc8f0ff] },
+    door: { look: [0xeaf4ff, 0xb02a2a, 0xe0562a], light: [0x5a0a08, 0xff6a1a, 0xffe08a] }, open: 'All the keys! The fire door is opening!', knock: 'Win four keys to open the fire door!', hello: ['Wow! It is snowing!', 'Welcome to Frost Peaks!'], backLook: { look: [0xeaf4ff, 0x6a3fd0, 0x9a6bff], light: [0x1a0f5a, 0x7a4dff, 0xc8f0ff] },
   },
   lava: {
     name: 'Dragon Volcano', R: 32, wave: [2.4, 1.5, 3, 1], seed: 190, need: 4, goal: 'door', next: 'star', prize: 800, order: ['meteor', 'forge', 'cannon', 'pipes'],

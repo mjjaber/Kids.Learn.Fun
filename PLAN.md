@@ -4,8 +4,9 @@ A learning adventure in the spirit of JumpStart, rebuilt for phones and tablets.
 
 ## The idea in one breath
 Mango, a fuzzy little creature, lives on a floating island with a big locked door.
-There is a whole new world behind it. Every game you win gives a key, and five keys
-open the door. The new world looks completely different and its games are harder.
+There is a whole new world behind it, and another behind that: five islands in all. Every game
+you win gives a key, and the keys open the next door. Each island looks completely different and
+has a different kind of game, but none is harder than another. At the end waits the Shadow King, then a huge party.
 
 ## What is in the demo
 | Place | Teaches | How it plays |
@@ -18,12 +19,27 @@ open the door. The new world looks completely different and its games are harder
 | Word Catch | Grammar, synonyms, spelling | Catch only the words that fit the rule |
 | Match Up | General knowledge | Match capitals, fractions and percents, chemistry symbols, synonyms |
 | Gem Blast | Mental math, planning | Swipe a chain of gems that adds up to the target before the clock runs out; long chains blow up rows |
-| **Glow Land** (world 2) | - | Night, giant glowing mushrooms, crystals, aurora; five games guard a giant treasure |
+| **Glow Land** (world 2) | - | Night, giant glowing mushrooms, crystals, aurora; five games, five keys |
 | Clock Tower | Time sums | Turn the hands to "9:55 + 1 h 20 min" |
 | Pizza Party | Fractions, percents | Give a penguin 3/8 + 1/4 of the pizza, or 40% |
 | Word Train | Sentences | Put the words in order; two do not belong (its / it’s) |
 | Opposites | Vocabulary | Mango acts out a word (scorching, ascend); pick the opposite out of four |
 | Singing Mushrooms | Memory, music | Repeat a melody that grows |
+| **Frost Peaks** (world 3) | - | Snow, pines, mountains, a penguin |
+| Snow Slalom | Number sense | Snowboard downhill and steer through the gate that fits the rule |
+| Snowball Fight | Grammar, spelling | Throw snowballs at the right words before they duck |
+| Ice Slide | Logic | Slide until something stops you; reach the gem in as few slides as possible |
+| Code Breaker | Logic | Find the secret order of the gems from gold and white pegs |
+| **Dragon Volcano** (world 4) | - | An erupting volcano, lava, embers |
+| Meteor Storm | Mental math | Blast the falling sums that equal the target |
+| Word Forge | Vocabulary, spelling | Swipe a wheel of letters to make words |
+| Angle Cannon | Angles | Aim the cannon at the asked angle |
+| Lava Pipes | Planning | Turn the pipes until lava reaches every tile |
+| **Star Kingdom** (world 5) | - | A castle in space, with the Shadow King behind it |
+| Constellations | Coordinates | Tap the points and a picture appears |
+| True or False | Mixed facts | Swipe the cards against the clock |
+| Planet Math | Algebra | Work out the number each planet stands for |
+| The Shadow King | Mixed | Math storm, find the king, word shield, and a beam fight with all the friends. Mango cannot lose |
 | Hat Shop | Saving and spending | Coins buy hats, fur and pet dragons, from 300 to 10000 coins |
 
 ## How it starts
@@ -35,8 +51,9 @@ It can be skipped, and watched again from the settings.
 ## Keys
 - One key for the first win in each game. Any five of the seven open the door, so nobody gets stuck on one game.
 - The keys show on the door itself and as five small keys at the top of the screen.
-- Glow Land works the same way: five keys open the giant treasure (500 coins and a glowing fur).
-- Both worlds stay open; doors lead back and forth.
+- The other islands work the same way, with five, four, four and three keys. Opening a door gives a prize (500 coins and a glowing fur in Glow Land, then 600 and 800 coins).
+- The party gives 2500 coins, a champion crown and a star dragon, none of them for sale. The island keeps dancing afterwards.
+- All islands stay open; doors lead back and forth.
 
 ## Rules the design follows
 1. **One finger.** Every world works with tap or drag. No virtual joystick.
@@ -58,11 +75,12 @@ Resolution lowers itself automatically on slower devices.
 2. Mango, Sky Island and the magic door
 3. The seven first games
 4. Coins, shop, pets
-5. Glow Land and its five harder games
-6. Automated tests of the learning logic, and a played-through check on phone and tablet sizes
+5. Glow Land and its five games
+6. Frost Peaks, Dragon Volcano, Star Kingdom, the battle and the party
+7. Automated tests of the learning logic, and a played-through check on phone and tablet sizes
 
 ## If we continue
-- A third world (money, phonics, geography, science) and story chapters
+- More subjects (money, geography, science) and story chapters
 - Pets that grow, a house to decorate, daily surprises
 - A voice actor for Mango, and composed music
 - Parent area with progress per skill, and several child profiles

@@ -6,6 +6,8 @@ import sys, os, json, re, hashlib, numpy as np, lameenc
 from kokoro_onnx import Kokoro
 lines, model, voices, out = sys.argv[1:5]; cache = sys.argv[5] if len(sys.argv) > 5 else '.voice-cache'; os.makedirs(cache, exist_ok=True)
 VOICE, SR = 'af_heart', 24000
+# The Shadow King has his own voice: (speaker, pitch). Without his smoke he is small.
+KING = {'Who dares to enter my castle?': ('am_onyx', .84), 'You will never find me!': ('am_onyx', .84), 'This is my biggest power!': ('am_onyx', .84), 'I am sorry. I was just lonely.': ('am_puck', 1.2)}
 NAMES = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'ˈeɪ bˈiː sˈiː dˈiː ˈiː ˈɛf dʒˈiː ˈeɪtʃ ˈaɪ dʒˈeɪ kˈeɪ ˈɛl ˈɛm ˈɛn ˈoʊ pˈiː kjˈuː ˈɑːɹ ˈɛs tˈiː jˈuː vˈiː dˈʌbəljˌuː ˈɛks wˈaɪ zˈiː'.split()))
 kokoro = None
 TAKES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'voice-takes.json'); takes = json.load(open(TAKES)) if os.path.exists(TAKES) else {}
@@ -17,8 +19,10 @@ def make(text, end, speed, lead=''):
     """One take. A lead-in ("Now say: ...") gives short words a natural melody; it is cut off afterwards."""
     global kokoro; kokoro = kokoro or Kokoro(model, voices); m = re.fullmatch(r'(?:(.*) )?([A-Za-z])', text)
     if m: ph = (kokoro.tokenizer.phonemize(m[1], 'en-us').strip() + ' ' if m[1] else '') + (kokoro.tokenizer.phonemize(lead, 'en-us').strip() + ' ' if lead else '') + NAMES[m[2].upper()] + (end or '.'); w, _ = kokoro.create(ph, voice=VOICE, speed=speed, is_phonemes=True)
-    else: w, _ = kokoro.create((lead + ' ' if lead else '') + text + end, voice=VOICE, speed=speed, lang='en-us')
-    w = np.asarray(w, np.float32).ravel(); return tidy(after_pause(w) if lead else w)
+    else: w, _ = kokoro.create((lead + ' ' if lead else '') + text + end, voice=KING.get(text, [VOICE])[0], speed=speed, lang='en-us')
+    w = np.asarray(w, np.float32).ravel()
+    if text in KING: w = np.interp(np.arange(0, len(w) - 1, KING[text][1]), np.arange(len(w)), w).astype(np.float32)
+    return tidy(after_pause(w) if lead else w)
 def record(text):
     f = os.path.join(cache, hashlib.md5(text.encode()).hexdigest() + '.npy')
     if os.path.exists(f): return np.load(f)

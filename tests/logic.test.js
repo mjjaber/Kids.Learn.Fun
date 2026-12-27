@@ -67,3 +67,33 @@ test('every spoken line has a recording', async () => {
   const missing = Object.entries(lines).flatMap(([pack, l]) => { const have = JSON.parse(readFileSync(new URL(`../voice/${pack}.json`, import.meta.url))); return l.filter(t => !have[t]); });
   assert.deepEqual(missing, []);
 });
+
+/* ---------- the three newer islands ---------- */
+const L = await import('../src/logic2.js'), many = (n, f) => { for (let age = 0; age < 3; age++) for (let i = 0; i < n; i++) f(age, i); };
+test('Snow Slalom, Snowball Fight and True or False: one right side for everything', () => {
+  many(300, age => {
+    const g = L.makeSlalom(age); assert.equal(g.length, 12); for (const q of g) { assert.equal(new Set(q.opts).size, 3, JSON.stringify(q)); assert.equal(q.opts.filter(o => o === q.right).length, 1); }
+    const h = L.makeHunt(age); assert.equal(h.length, 3); for (const q of h) { assert.ok(q.good.length >= 4 && q.bad.length >= 4, q.text); assert.equal(new Set([...q.good, ...q.bad]).size, q.good.length + q.bad.length, q.text); }
+    for (const f of L.makeTruth(age)) { assert.equal(typeof f.ok, 'boolean'); const m = f.text.match(/^([\d\s.()+\u2212\u00d7\u00f7\u00b2\u00b3]+)=\s*(\u2212?[\d.]+)$/); if (m) assert.equal(Math.abs(calc(m[1]) - val(m[2])) < 1e-9, f.ok, f.text); }
+  });
+});
+test('Ice Slide: every rink can be solved in the promised slides, from anywhere Mango stops', () => {
+  for (let n = 0; n < 4; n++) for (let i = 0; i < 400; i++) { const q = L.makeSlide(n); let at = q.start; for (let m = 0; m < q.moves; m++) { const s = L.solveSlide(at, q.rocks, q.goal); assert.equal(s.moves, q.moves - m); at = L.slide(at, s.dir, q.rocks, q.goal).at(-1); } assert.equal(at, q.goal); let p = q.start; for (let k = 0; k < 40 && p !== q.goal; k++) { p = L.slide(p, Math.random() * 4 | 0, q.rocks, q.goal).at(-1) ?? p; if (p !== q.goal) assert.ok(L.solveSlide(p, q.rocks, q.goal)); } }
+});
+test('Code Breaker counts gold and white pegs the right way', () => {
+  assert.deepEqual(L.checkCode([0, 1, 2, 3], [0, 1, 2, 3]), { gold: 4, white: 0 }); assert.deepEqual(L.checkCode([0, 1, 2, 3], [3, 2, 1, 0]), { gold: 0, white: 4 }); assert.deepEqual(L.checkCode([0, 1, 2, 3], [0, 0, 1, 4]), { gold: 1, white: 1 }); assert.deepEqual(L.checkCode([0, 1, 2], [4, 4, 4]), { gold: 0, white: 0 });
+  many(200, age => { const c = L.makeCode(age); assert.equal(c.length, L.CODE[age].size); assert.equal(new Set(c).size, c.length); });
+});
+test('Angle Cannon, Meteor Storm and Planet Math: only one answer is right', () => {
+  many(1500, age => {
+    const q = L.makeAngle(age), t = q.text.replaceAll('\u00b0', ''); assert.equal(new Set(q.all).size, 4); assert.ok(q.all.includes(q.a) && q.all.every(a => a >= 0 && a <= 180), JSON.stringify(q)); const s = [...q.all].sort((a, b) => a - b); assert.ok(s.every((a, i) => !i || a - s[i - 1] >= 18), JSON.stringify(q)); if (/^[\d\s+\u2212\u00d7\u00f7]+$/.test(t)) assert.equal(calc(t), q.a, q.text);
+    for (const target of L.TARGETS[age]) for (const right of [true, false]) assert.equal(Math.abs(calc(L.makeMeteor(age, target, right)) - target) < 1e-9, right);
+    const p = L.makePlanets(age); assert.equal(new Set(p.options).size, 4); assert.ok(p.options.includes(p.answer)); const sum = (r, v) => calc(r.map(x => x in v ? v[x] : String(x)).join(' ')); if (Math.random() > .02) return; const found = new Set(), R = p.rows.map(r => [r.slice(0, -1), r.at(-1)]), has = (r, c) => r.includes(c); for (let A = 0; A <= 30; A++) for (let B = 0; B <= 30; B++) { if (R.some(([r, n]) => !has(r, 'C') && sum(r, { A, B }) !== n)) continue; for (let C = 0; C <= 30; C++) if (R.every(([r, n]) => sum(r, { A, B, C }) === n)) found.add(sum(p.ask, { A, B, C })); } assert.deepEqual([...found], [p.answer], JSON.stringify(p));
+  });
+});
+test('Lava Pipes: the finished picture carries lava to every tile, and it never starts finished', () => {
+  for (const [c, r] of [[4, 4], [4, 5], [5, 5]]) for (let i = 0; i < 300; i++) { const q = L.makePipes(c, r); assert.equal(L.flow(q.goal, c, r, q.src).length, c * r); assert.ok(L.flow(q.cells, c, r, q.src).length < c * r); q.cells.forEach((m, k) => assert.ok([0, 1, 2, 3].some(n => L.turn(m, n) === q.goal[k]))); }
+});
+test('Word Forge and Constellations: every word fits the letters, every shape fits the grid', () => {
+  many(120, age => { for (const f of L.makeForge(age)) { assert.ok(f.common.length >= 5, f.word); for (const w of f.all) { const l = [...f.letters]; assert.ok(w.length >= 4, w); for (const ch of w) { const k = l.indexOf(ch); assert.ok(k >= 0, w + ' from ' + f.word); l.splice(k, 1); } } } for (const s of L.makeStars(age)) { assert.equal(s.text.length, s.pts.length); assert.ok(s.pts.every(p => p.every(v => age ? Math.abs(v) <= 4 : v >= 0 && v <= 8))); } });
+});
