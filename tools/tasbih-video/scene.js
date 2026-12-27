@@ -1,6 +1,6 @@
 // Deterministic renderer: draw(t) paints the frame at time t (seconds).
-const W=1080,H=1920,HZ=1560,N=100;
-const BEAT=1.68,T0=3.0,DUR=179,TLAST=T0+(N-1)*BEAT;   // count n lands at T0+(n-1)*BEAT
+const W=1080,H=1920,HZ=1560,N=33;
+const BEAT=.95,T0=1.4,DUR=35.8,TLAST=T0+(N-1)*BEAT;   // count n lands at T0+(n-1)*BEAT
 const tc=n=>T0+(n-1)*BEAT;
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,x)=>a+(b-a)*x;
 const hash=n=>{const s=Math.sin(n*127.1+11.7)*43758.5453;return s-Math.floor(s)};
@@ -18,7 +18,7 @@ float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mi
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 mat2 R2=mat2(.8,.6,-.6,.8);
 float fbm(vec2 p,int n){float a=.5,s=0.;for(int i=0;i<n;i++){s+=a*ns(p);p=R2*p*2.03+7.1;a*=.5;}return s;}
-float W0(float w){return floor(w*DUR/TAU+.5)*TAU/DUR*t;} // loop-safe phase
+float W0(float w){return max(1.,floor(w*DUR/TAU+.5))*TAU/DUR*t;} // loop-safe phase
 `;
 const VS=`#version 300 es
 in vec2 a;uniform vec4 box;void main(){vec2 p=mix(box.xy,box.zw,a);gl_Position=vec4(p.x/540.-1.,1.-p.y/960.,0,1);}`;
@@ -34,7 +34,7 @@ function setU(P,U){gl.useProgram(P.p);let k=0;const all={...G,res:[dst?dst.w:W,d
  if(ty===gl.SAMPLER_2D){gl.activeTexture(gl.TEXTURE0+k);gl.bindTexture(gl.TEXTURE_2D,v);gl.uniform1i(l,k++)}else if(ty===gl.FLOAT)gl.uniform1f(l,v);else gl['uniform'+v.length+'fv'](l,v)}}
 function run(P,U={},box=[0,0,W,H]){setU(P,{box,...U});gl.bindVertexArray(vq);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
 
-const pNeb=prog(`void main(){vec2 p=PX/W;vec2 dr=vec2(cos(TAU*t/DUR),sin(TAU*t/DUR))*.55;
+const pNeb=prog(`void main(){vec2 p=PX/W;vec2 dr=vec2(cos(TAU*t/DUR),sin(TAU*t/DUR))*.24;
  vec2 q=p*2.1;vec2 w=vec2(fbm(q+dr,4),fbm(q*1.1+4.7-dr.yx,4));
  float a=fbm(q*.85+w*1.35+dr*.6,6),b=fbm(q-w*1.1+9.2-dr*.5,5);
  float band=dot(p-vec2(.5,.52),normalize(vec2(.55,.83)));float mw=exp(-pow((band+(w.x-.5)*.35)*3.4,2.));
@@ -75,7 +75,7 @@ const pSky=prog(`uniform sampler2D neb,star,sil;uniform vec4 met;uniform vec2 su
  // orbits + planets (the lake completes the ellipses)
  for(int i=0;i<4;i++){float f=float(i),R=250.+f*125.+f*f*7.;vec2 e=vec2(R,R*.27);vec2 dd=p-vec2(540.,HZ-8.);float k=length(dd/e);float w=fwidth(k);
   c+=vec3(1.,.72,.5)*smoothstep(w*1.4,0.,abs(k-1.))*.12*(.5+.5*D);
-  float a=2.1+f*1.75+TAU*t/DUR*(i==0?3.:i==1?2.:1.);vec2 cc=vec2(540.,HZ-8.)+e*vec2(cos(a),sin(a));
+  float a=2.1+f*1.75+(i==0?TAU*t/DUR:.16*sin(TAU*t/DUR+f));vec2 cc=vec2(540.,HZ-8.)+e*vec2(cos(a),sin(a));
   if(sin(a)<.12)planet(c,p,cc,i==0?10.:i==1?17.:i==2?25.:14.,i==0?vec3(.8,.55,.4):i==1?vec3(.32,.66,.68):i==2?vec3(.85,.52,.33):vec3(.4,.5,.75),i==2?1.:0.);}
  // meteor: met.xy head, zw tail vector, D-independent
  if(met.z!=0.){vec2 v=met.zw;float u=clamp(dot(p-met.xy,v)/dot(v,v),0.,1.);float q=length(p-met.xy-v*u);c+=vec3(.9,.95,1.)*exp(-q*q/(2.5*(1.2-u)))*pow(1.-u,2.)*1.8;}
@@ -180,63 +180,63 @@ function pos(s){const X=150*s/(1+.088*(Math.sqrt(s*s+.25)-.5)),e=1e-2,f=q=>150*q
 // arch: 50 slots each side, base -> apex
 const arch=(()=>{const P=[];for(let i=0;i<=60;i++)P.push([112,836-i*(836-530)/60]);for(let i=1;i<=240;i++){const u=i/240,v=1-u;P.push([v*v*v*112+3*v*v*u*112+3*v*u*u*400+u*u*u*540,v*v*v*530+3*v*v*u*318+3*v*u*u*276+u*u*u*192])}
  const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const tot=L.at(-1);const at=d=>{let i=1;while(i<L.length-1&&L[i]<d)i++;const u=cl((d-L[i-1])/(L[i]-L[i-1]));return[mix(P[i-1][0],P[i][0],u),mix(P[i-1][1],P[i][1],u)]};return{tot,at}})();
-const slot=n=>{const j=Math.ceil(n/2),p=arch.at((j-.5)/50*(arch.tot-14));return n%2?p:[W-p[0],p[1]]};
-const FLY=1.5;
+const SL=2*N,slot=(j,right)=>{const p=arch.at((j-.5)/SL*(arch.tot-12));return right?[W-p[0],p[1]]:p};
+const FLY=1.15;
 
 function progress(t){ // strand position with a soft settle on each count
  const mv=(a,b)=>{const x=cl((t-a)/(b-a));return x*x*x*(x*(x*6-15)+10)};
- if(t<T0)return mv(T0-.85,T0);if(t>TLAST+.5)return 100+mv(DUR-2.3,DUR-.6);
- const k=Math.floor((t-T0)/BEAT);return 1+k+(k<99?mv(T0+(k+1)*BEAT-.85,T0+(k+1)*BEAT):0)}
+ if(t<T0)return mv(T0-.6,T0);if(t>TLAST+.5)return N+mv(DUR-1.6,DUR-.4);
+ const k=Math.floor((t-T0)/BEAT);return 1+k+(k<N-1?mv(T0+(k+1)*BEAT-.6,T0+(k+1)*BEAT):0)}
 
 function dynText(t,n,beatAge){const c=dy;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,520);c.setTransform(1,0,0,1,0,-880);c.textAlign='center';c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=14;
- const intro=Math.max(1-ss(T0-.9,T0-.3,t),ss(DUR-.8,DUR-.05,t));
- if(intro>0){c.globalAlpha=intro;c.fillStyle='#fff';c.font='50px Marcellus';c.letterSpacing='1px';c.fillText('Say it with every bead',540,1290);c.letterSpacing='.5px';c.font='500 32px Mont';c.fillStyle='#ffc795';c.fillText('Stay for all 100',540,1342)}
- const cn=ss(T0-.4,T0,t)*(1-ss(TLAST+1.1,TLAST+1.7,t));
- if(cn>0){c.globalAlpha=cn;const x=540,y=1216,r=88,fr=(Math.max(0,n-1)+(n?ss(0,.5,beatAge):0))/100;
+ const intro=Math.max(1-ss(T0-.45,T0-.05,t),ss(DUR-.6,DUR-.05,t));
+ if(intro>0){c.globalAlpha=intro;c.fillStyle='#fff';c.font='50px Marcellus';c.letterSpacing='1px';c.fillText('Say it with every bead',540,1290);c.letterSpacing='.5px';c.font='500 32px Mont';c.fillStyle='#ffc795';c.fillText('Stay for all 33',540,1342)}
+ const cn=ss(T0-.15,T0+.05,t)*(1-ss(TLAST+.8,TLAST+1.15,t));
+ if(cn>0){c.globalAlpha=cn;const x=540,y=1216,r=88,fr=(Math.max(0,n-1)+(n?ss(0,.4,beatAge):0))/N;
   c.shadowBlur=0;c.fillStyle='rgba(6,12,20,.55)';c.beginPath();c.arc(x,y,r+6,0,7);c.fill();c.lineWidth=7;c.strokeStyle='rgba(255,255,255,.14)';c.beginPath();c.arc(x,y,r,0,7);c.stroke();
   const a0=-Math.PI/2,a1=a0+fr*Math.PI*2;const g=c.createConicGradient(a0,x,y);g.addColorStop(0,'#79d3d8');g.addColorStop(.5,'#ffb06a');g.addColorStop(1,'#ffe2b0');c.strokeStyle=g;c.lineCap='round';if(fr>0){c.shadowColor='#ffa050';c.shadowBlur=16;c.beginPath();c.arc(x,y,r,a0,a1);c.stroke();c.fillStyle='#fff';c.beginPath();c.arc(x+r*Math.cos(a1),y+r*Math.sin(a1),6.5,0,7);c.fill()}
-  c.shadowBlur=0;const pop=1+.16*Math.exp(-beatAge*7)*(n?1:0);c.save();c.translate(x,y+4);c.scale(pop,pop);c.fillStyle='#fff';c.font='700 78px Mont';c.letterSpacing='-2px';c.textBaseline='middle';c.fillText(n,-1,-8);c.restore();c.letterSpacing='1px';c.fillStyle='rgba(255,255,255,.72)';c.font='500 25px Mont';c.fillText('/ 100',x,y+56);c.shadowBlur=14;c.shadowColor='rgba(0,0,0,.6)'}
- for(const[k,s]of[[33,'Keep going'],[50,'Halfway there'],[75,'Nearly there'],[90,'Ten more']]){const a=ss(0,.5,t-tc(k))*(1-ss(2.7,3.3,t-tc(k)));if(a>0){c.globalAlpha=a;c.fillStyle='#ffe0bd';c.font='34px Marcellus';c.letterSpacing='1px';c.fillText(s,540,1349)}}
- if(n&&beatAge<1.1){c.globalAlpha=ss(0,.12,beatAge)*(1-ss(.5,1.1,beatAge));c.fillStyle='#ffa35c';c.font='700 38px Mont';c.letterSpacing='0px';c.fillText('+1',648,932-beatAge*34)}
- const h=ss(TLAST+1.7,TLAST+2.4,t)*(1-ss(DUR-2.6,DUR-2,t));if(h>0){c.globalAlpha=h;c.fillStyle='#fff';c.font='42px Marcellus';c.letterSpacing='.5px';c.fillText('“I seek forgiveness from Allah',540,1262);c.fillText('a hundred times a day.”',540,1311);c.font='500 26px Mont';c.fillStyle='#ffe3c6';c.fillText('Prophet Muhammad (peace be upon him)  ·  Sahih Muslim 2702',540,1351)}
+  c.shadowBlur=0;const pop=1+.16*Math.exp(-beatAge*7)*(n?1:0);c.save();c.translate(x,y+4);c.scale(pop,pop);c.fillStyle='#fff';c.font='700 78px Mont';c.letterSpacing='-2px';c.textBaseline='middle';c.fillText(n,-1,-8);c.restore();c.letterSpacing='1px';c.fillStyle='rgba(255,255,255,.72)';c.font='500 25px Mont';c.fillText('/ 33',x,y+56);c.shadowBlur=14;c.shadowColor='rgba(0,0,0,.6)'}
+ for(const[k,s]of[[17,'Halfway there'],[28,'Five more']]){const a=ss(0,.5,t-tc(k))*(1-ss(2.4,2.9,t-tc(k)));if(a>0){c.globalAlpha=a;c.fillStyle='#ffe0bd';c.font='34px Marcellus';c.letterSpacing='1px';c.fillText(s,540,1349)}}
+ if(n&&beatAge<.9){c.globalAlpha=ss(0,.12,beatAge)*(1-ss(.4,.9,beatAge));c.fillStyle='#ffa35c';c.font='700 38px Mont';c.letterSpacing='0px';c.fillText('+1',648,932-beatAge*34)}
+ const h=ss(TLAST+1.15,TLAST+1.55,t)*(1-ss(DUR-1.05,DUR-.65,t));if(h>0){c.globalAlpha=h;c.fillStyle='#fff';c.font='42px Marcellus';c.letterSpacing='.5px';c.font='50px Marcellus';c.fillText('33 lights lifted',540,1290);c.font='500 32px Mont';c.fillStyle='#ffe3c6';c.fillText('Stay for another round',540,1342)}
  c.globalAlpha=1;c.shadowBlur=0;up(tDyn,dy.canvas)}
 
 window.draw=t=>{
- const n=t<T0?0:Math.min(100,Math.floor((t-T0)/BEAT+1e-6)+1),age=n?t-tc(n):9,p=progress(t),fin=ss(TLAST,TLAST+2.2,t),out=ss(DUR-3,DUR-.1,t);
+ const n=t<T0?0:Math.min(N,Math.floor((t-T0)/BEAT+1e-6)+1),age=n?t-tc(n):9,p=progress(t),fin=ss(TLAST,TLAST+1.5,t),out=ss(DUR-1.7,DUR-.05,t);
  const D=(ss(0,1,cl((t-T0)/(TLAST-T0)))*.82+.18*fin)*(1-out);G={t,D};
  const flash=n?Math.exp(-age*3.2)*ss(0,.06,age):0,sun=[540,HZ+34-125*D];
  gl.disable(gl.BLEND);
  to(FN);run(pNeb);
- let met=[0,0,0,0];for(const[k,x,y]of[[12,900,300],[27,260,240],[41,980,900],[58,700,180],[71,300,860],[86,940,240],[100,860,200]]){const u=(t-tc(k)-.7)/.9;if(u>0&&u<1){const s=x>540?-1:1,q=1-(1-u)**2;met=[x+s*420*q,y+190*q,-s*190*Math.sin(u*Math.PI),-86*Math.sin(u*Math.PI)]}}
+ let met=[0,0,0,0];for(const[k,x,y]of[[5,900,300],[14,260,240],[23,940,240],[33,860,200]]){const u=(t-tc(k)-.7)/.9;if(u>0&&u<1){const s=x>540?-1:1,q=1-(1-u)**2;met=[x+s*420*q,y+190*q,-s*190*Math.sin(u*Math.PI),-86*Math.sin(u*Math.PI)]}}
  to(FK);run(pSky,{neb:FN.x,star:FS.x,sil:tSil,met,sun});
  to(SM);run(pDown,{s:FK.x,th:-1});to(FM);run(pWater,{sky:FK.x,sun,pulse:age});
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  // points behind beads: arch, flying lights, drifting motes
  const V=[],pt=(x,y,s,h,r,g,b,a)=>{if(a>.002)V.push(x,y,s,h,r,g,b,a)};
- const lift=out;for(let k=1;k<=100;k++){const[x,y]=slot(k),la=t-tc(k)-FLY;const on=ss(-.1,.25,la)*(1-lift);pt(x,y,14,0,.6,.8,.85,.10*(1-on)*(1-.0*lift));
-  if(on>0){const pop=Math.exp(-Math.max(0,la)*2.5),tw=.85+.15*Math.sin(t*2+k*1.7),wave=fin*Math.exp(-((((t-TLAST-1.6)*42-Math.ceil(k/2))/7)**2));const ly=y-lift*(120+hash(k)*160);pt(x,ly,30+34*pop+30*wave+8*fin,.5+.5*pop,1,.76,.48,on*(.85*tw+1.6*pop+1.6*wave+.25*fin))}
-  const u=(t-tc(k))/FLY;if(u>0&&u<1.25){const side=k%2?-1:1,bx=540+side*(330+60*hash(k)),by=930;for(let i=0;i<26;i++){const q=u-i*.013;if(q<=0||q>=1)continue;const e=q*q*(3-2*q),v=1-e;pt(v*v*540+2*v*e*bx+e*e*x,v*v*1012+2*v*e*by+e*e*y,i?22-i*.6:62,i?0:1,1,.72,.42,(i?.42*(1-i/26):1.7)*ss(0,.12,q))}}}
+ const lift=out;for(let k=1;k<=2*SL;k++){const j=Math.ceil(k/2),c=Math.ceil(j/2),[x,y]=slot(j,k%2===0),la=t-tc(c)-FLY-(j%2?0:.08);const on=ss(-.1,.25,la)*(1-lift);pt(x,y,14,0,.6,.8,.85,.10*(1-on)*(1-.0*lift));
+  if(on>0){const pop=Math.exp(-Math.max(0,la)*2.5),tw=.85+.15*Math.sin(t*2+k*1.7),wave=fin*Math.exp(-((((t-TLAST-1.1)*75-j)/8)**2));const ly=y-lift*(120+hash(k)*160);pt(x,ly,30+34*pop+30*wave+8*fin,.5+.5*pop,1,.76,.48,on*(.85*tw+1.6*pop+1.6*wave+.25*fin))}
+  const u=(t-tc(c))/FLY;if(j%2===0&&u>0&&u<1.25){const side=k%2?-1:1,bx=540+side*(330+60*hash(c)),by=930;for(let i=0;i<26;i++){const q=u-i*.013;if(q<=0||q>=1)continue;const e=q*q*(3-2*q),v=1-e;pt(v*v*540+2*v*e*bx+e*e*x,v*v*1012+2*v*e*by+e*e*y,i?22-i*.6:62,i?0:1,1,.72,.42,(i?.42*(1-i/26):1.7)*ss(0,.12,q))}}}
  // glowing thread joining finished lights
- const thr=cl((t-T0-FLY)/BEAT/2+.2,0,50)/50*(arch.tot-14);if(t>T0+FLY)for(let d=0;d<thr;d+=5){const[x,y]=arch.at(d),a=(.10+.22*fin)*(1-lift);pt(x,y,9,0,1,.66,.38,a);pt(W-x,y,9,0,1,.66,.38,a)}
- if(fin>0){const a=ss(TLAST+1.6,TLAST+2.8,t)*(1-lift);pt(540,188,150,1,1,.8,.5,a*1.3)}
+ const thr=cl((t-T0-FLY)/BEAT*2+1,0,SL)/SL*(arch.tot-12);if(t>T0+FLY)for(let d=0;d<thr;d+=5){const[x,y]=arch.at(d),a=(.10+.22*fin)*(1-lift);pt(x,y,9,0,1,.66,.38,a);pt(W-x,y,9,0,1,.66,.38,a)}
+ if(fin>0){const a=ss(TLAST+1.1,TLAST+1.7,t)*(1-lift);pt(540,188,150,1,1,.8,.5,a*1.3)}
  for(let i=0;i<70;i++){const sp=Math.max(1,Math.round(DUR/(16+hash(i)*22))),u=(hash(i+50)+t*sp/DUR)%1,x=hash(i+9)*W+30*Math.sin(u*9+i),y=1600-u*1500;const big=hash(i+77)>.88;pt(x,y,big?46:11+9*hash(i+3),0,1,.72+.1*hash(i),.48,Math.sin(u*Math.PI)*(big?.10:.30)*(.4+.6*D))}
  if(n)for(let m=Math.max(1,n-1);m<=n;m++){const a=t-tc(m);for(let i=0;i<22;i++){const L=1.1+hash(i+m*31)*1.2,u=a/L;if(u>=1)continue;const an=hash(i*3+m*7)*6.283,r=60+110*hash(i+m)*(1-Math.exp(-u*4));const cx=p-m;const c0=pos(-cx);pt(c0[0]+Math.cos(an)*r,c0[1]+Math.sin(an)*r*.8-u*u*150,10+14*hash(i+5),0,1,.7,.4,(1-u)**1.5*1.1)}}
  const pts=()=>{if(!V.length)return;gl.bindVertexArray(vp);gl.bindBuffer(gl.ARRAY_BUFFER,pBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(V),gl.DYNAMIC_DRAW);gl.useProgram(pPt.p);gl.drawArrays(gl.POINTS,0,V.length/8)};pts();
  // beads: k=0 and k=101 are the leader bead, which makes the loop seamless
  const press=n?Math.exp(-age*5)*Math.sin(Math.min(age*9,Math.PI))*9:0,B=[];
- for(let k=Math.ceil(p-9);k<=p+9;k++){const s=k-p,b=pos(s);if(b[0]<-150||b[0]>W+150)continue;const lead=k===0||k===101;b[1]+=press*Math.exp(-s*s*.8)+3*Math.sin(t*TAU_(.9)+k*.5);
-  const lit=lead?0:k<0?1:k>101?0:ss(-.05,.14,t-tc(k));B.push({k,s,b,lead,lit})}
+ for(let k=Math.ceil(p-9);k<=p+9;k++){const s=k-p,b=pos(s);if(b[0]<-150||b[0]>W+150)continue;const lead=k===0||k===N+1;b[1]+=press*Math.exp(-s*s*.8)+3*Math.sin(t*TAU_(.9)+k*.5);
+  const lit=lead?0:k<0?1:k>N+1?0:ss(-.05,.14,t-tc(k));B.push({k,s,b,lead,lit})}
  for(let i=1;i<B.length;i++){const a=B[i-1].b,b=B[i].b;run(pLine,{seg:[a[0],a[1],b[0],b[1]]},[a[0],Math.min(a[1],b[1])-5,b[0],Math.max(a[1],b[1])+5])}
  for(const q of B)if(q.lead){const r=q.b[2]*1.1;run(pTas,{b:[q.b[0],q.b[1],r],sway:Math.sin(t*TAU_(1.4))*.5+(p%1>0&&p%1<1?Math.sin((p%1)*Math.PI)*1.1:0)},[q.b[0]-r*1.6,q.b[1]+r*.9,q.b[0]+r*1.6,q.b[1]+r*4])}
  B.sort((a,b)=>Math.abs(b.s)-Math.abs(a.s));
- for(const q of B){const f=q.k===n&&!q.lead?flash:0,r=q.b[2]*(q.lead?1.1:1)*(1+.05*f);run(pBead,{sky:SM.x,b:[q.b[0],q.b[1],r],lit:q.lit,roll:-q.s*1.15+t*TAU_(.18),kind:q.lead?1:0,flash:f,seed:hash(((q.k%101)+101)%101)*6},[q.b[0]-r*2,q.b[1]-r*2,q.b[0]+r*2,q.b[1]+r*2])}
+ for(const q of B){const f=q.k===n&&!q.lead?flash:0,r=q.b[2]*(q.lead?1.1:1)*(1+.05*f);run(pBead,{sky:SM.x,b:[q.b[0],q.b[1],r],lit:q.lit,roll:-q.s*1.15+t*TAU_(.18),kind:q.lead?1:0,flash:f,seed:hash(((q.k%(N+1))+N+1)%(N+1))*6},[q.b[0]-r*2,q.b[1]-r*2,q.b[0]+r*2,q.b[1]+r*2])}
  if(n&&age<1.5)for(const dl of[0,.16]){const a=age-dl;if(a>0){const R=66+190*(1-Math.exp(-a*2.4));run(pRing,{b:[540,1012,R,Math.exp(-a*3.2)*(dl?.4:.7)]},[540-R-50,1012-R-50,540+R+50,1012+R+50])}}
  gl.disable(gl.BLEND);
  to(A1);run(pDown,{s:FM.x,th:.45});for(let i=0;i<1;i++){to(A2);run(pBlur,{s:A1.x,dir:[1,0]});to(A1);run(pBlur,{s:A2.x,dir:[0,1]})}
  to(B1);run(pDown,{s:A1.x,th:-1});to(B2);run(pBlur,{s:B1.x,dir:[1,0]});to(B1);run(pBlur,{s:B2.x,dir:[0,1]});
  dynText(t,n,age);
- const beat=n?ss(0,.25,age)*(1-ss(.45,1.45,age)):0;
- to(null);run(pFin,{s:FM.x,b1:A1.x,b2:B1.x,txt:tTxt,glow:tGl,dyn:tDyn,beat:Math.max(beat,fin*(1-out)*.8),sweep:n?mix(1000,60,cl(age/1.25)):-900,glowUp:D});
+ const beat=n?ss(0,.16,age)*(1-ss(.3,.92,age)):0;
+ to(null);run(pFin,{s:FM.x,b1:A1.x,b2:B1.x,txt:tTxt,glow:tGl,dyn:tDyn,beat:Math.max(beat,fin*(1-out)*.8),sweep:n?mix(1000,60,cl(age/.82)):-900,glowUp:D});
 };
 function TAU_(w){return Math.round(w*DUR/6.2831853)*6.2831853/DUR}
 window.ready=(async()=>{await Promise.all(['172px Amiri','62px Marcellus','500 31px Mont','700 78px Mont'].map(f=>document.fonts.load(f,'Aأ ﷺ')));silhouette();texts();G={t:0,D:0};to(FS);run(pStar);return true})();
