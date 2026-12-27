@@ -7,10 +7,10 @@ import { save, store } from './save.js';
 import { sfx, speak } from './audio.js';
 
 // Beat this many seconds in a round for a "Fast!" bonus.
-const PAR = { feed: 14, clock: 14, pizza: 10, train: 18, flip: 7 };
+const PAR = { slide: 14, code: 45, cannon: 6, pipes: 30, forge: 60, graph: 22, planet: 14, feed: 14, clock: 14, pizza: 10, train: 18, flip: 7 };
 export class Mini {
-  constructor(app, { top = [.6, .85, 1], low = [1, .95, .85], wall, body, sun = V3(-5, 10, 12), size = 11 } = {}) {
-    this.app = app; const s = this.scene = new THREE.Scene(), v = a => `vec3(${a.map(n => n.toFixed(3))})`, dome = sky(body ?? `c=mix(${v(low)},${v(top)},smoothstep(-.35,.5,d.y));`); if (!wall) s.add(dome);
+  constructor(app, { top = [.6, .85, 1], low = [1, .95, .85], wall, body, sun = V3(-5, 10, 12), size = 11, uniforms } = {}) {
+    this.app = app; const s = this.scene = new THREE.Scene(), v = a => `vec3(${a.map(n => n.toFixed(3))})`, dome = sky(body ?? `c=mix(${v(low)},${v(top)},smoothstep(-.35,.5,d.y));`, uniforms); if (!wall) s.add(dome);
     s.environment = envFrom(app.engine.renderer, dome); s.environmentIntensity = .55; this.sun = lights(s, { sun: 0xfff1dc, k: 2.5, sky: 0xffffff, ground: 0xe8c8a0, h: 1.2, dir: sun, size, low: app.engine.low });
     if (wall) s.add(mesh(new THREE.PlaneGeometry(90, 70), std(wall, { rough: 1, rim: 0, env: .3 }), 0, 0, -1.6, { cast: false }));
   }
@@ -21,6 +21,14 @@ export class Mini {
   // one round finished: coins, a cheer, and on to the next
   async round(at, coins = 4) { const { app } = this, st = save.stats[this.key], quick = !this.slips && this.t - (this.t0 ?? 0) < (PAR[this.key] ?? 0); this.busy = true; st[1]++; if (!this.slips) st[0]++; this.miss += this.slips; this.slips = 0; this.n++; store(); sfx('good', this.n); app.mango.play('yay', 1.1); app.fx.confetti(at, 55); if (this.key !== 'catch' && this.key !== 'pairs') app.hit(at, coins, quick); else app.earn(coins, at); app.ui.progress(this.n, this.total); await wait(.95); if (!this.live) return; this.t0 = this.t; if (this.n < this.total) this.next(); else { sfx('win'); app.ui.question(null); app.win(this.key, this.miss <= 1 ? 3 : this.miss <= 4 ? 2 : 1); } }
   exit() { this.app.mango.look.set(0, 0, 0); this.app.mango.root.scale.setScalar(1); this.app.mango.root.rotation.set(0, 0, 0); this.clear?.(); }
+}
+
+/** A game against the clock: as many as you can. It always ends in a win; the score decides the stars. */
+export class Rush extends Mini {
+  rush(key, secs, goals, line) { this.start(key, 1); const id = this.id = (this.id || 0) + 1; Object.assign(this, { full: secs, time: secs, goals, score: 0, run: false, bar: -1 }); this.app.ui.timer(1); this.app.ui.say(line); wait(1.4).then(() => { if (this.live && this.id === id) { this.run = true; this.busy = false; this.go(); } }); }
+  exit() { this.id++; this.run = false; super.exit(); }
+  clock(dt) { if (!this.run) return; const was = this.time; this.time = Math.max(0, was - dt); if (this.time < 6 && Math.ceil(was) !== Math.ceil(this.time)) sfx('tick'); const n = Math.ceil(this.time * 2); if (n !== this.bar) { this.bar = n; this.app.ui.timer(this.time / this.full, this.time < 8); } if (!this.time) this.over(); }
+  async over() { const { app, id } = this, st = save.stats[this.key]; this.run = false; this.busy = true; app.ui.question(null); st[0] = Math.max(st[0], this.score); st[1]++; store(); sfx('win'); app.ui.say('Time is up! Great job!'); app.mango.play('yay', 1.6); app.fx.confetti(V3(0, 1, 1.5), 120); await wait(1.6); if (this.live && this.id === id) app.win(this.key, this.score >= this.goals[1] ? 3 : this.score >= this.goals[0] ? 2 : 1); }
 }
 
 /* ---------- Hungry Monster ---------- */
@@ -96,7 +104,7 @@ export class Catch extends Mini {
   clear() { this.drops.forEach(d => drop(d.g)); this.drops = []; }
   next() { this.clear(); this.q = this.rounds[this.n]; this.got = 0; this.busy = false; this.timer = .9; this.bag = []; const q = this.q; this.app.ui.question({ text: q.text, label: q.label, count: 0 }); if (!this.n) speak('Catch the right words!'); }
   pointer(type, ray) { if (type === 'up') return; const t = (0 - ray.origin.z) / ray.direction.z; this.tx = ray.origin.x + ray.direction.x * t; }
-  key(k) { if (k === 'ArrowLeft') this.tx -= 1.6; if (k === 'ArrowRight') this.tx += 1.6; }
+  onkey(k) { if (k === 'ArrowLeft') this.tx -= 1.6; if (k === 'ArrowRight') this.tx += 1.6; }
   update(dt) {
     const t = this.t += dt, { app } = this, m = app.mango, { pt, H, W } = this.frame(.2), lim = W / 2 - 1, y0 = -H * (pt ? .3 : .34); this.hill.position.set(0, y0 - 40.1, -6); this.tx = clamp(this.tx, -lim, lim); const ox = this.x; this.x = damp(this.x, this.tx, 12, dt); const v = (this.x - ox) / Math.max(dt, .001);
     this.timer -= dt; if (!this.busy && this.timer <= 0) { this.timer = [1.35, 1.2, 1.1][save.age] * (1 - this.n * .1); this.seen = (this.seen || 0) + 1; if (this.seen % 6 === 0) { const g = group(mesh(G.star(.75, .22, .4, 5, .1), this.gold ??= std(0xffcf2e, { emissive: 0xffa200, ei: .8, rough: .25, rim: 1 }))); g.position.set(rnd(-lim + .4, lim - .4), H / 2 + 1.5, 0); this.fall.add(g); this.drops.push({ g, w: '*', p: rnd(TAU), v: 1.5 }); return; } if (!this.bag.length) this.bag = shuffle([...shuffle(this.q.good).slice(0, 2), this.q.good[0], ...shuffle(this.q.bad).slice(0, 2)]); const w = this.bag.pop(), g = wordTile(w, [0xff5d8f, 0x2aa9ff, 0xffa62b, 0x2fbf71, 0x8b5cff][this.seen % 5], 2.5); g.position.set(rnd(-lim + .4, lim - .4), H / 2 + 1.5, 0); this.fall.add(g); this.drops.push({ g, w, p: rnd(TAU) }); }

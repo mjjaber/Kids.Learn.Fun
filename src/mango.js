@@ -1,7 +1,7 @@
 // Mango (shell-fur hero), hats, and the baby dragon.
 import { THREE, V3, C, U, uni, std, glow, mesh, group, G, shader, damp, lerp, clamp, sin, cos, abs, PI, TAU, rnd, smooth, mergeGeometries } from './kit.js';
 
-export const PETS = { teal: 0x19c9b2, ruby: 0xf0304f, violet: 0x8b4dff, golden: 0xffb81f };
+export const PETS = { teal: 0x19c9b2, ruby: 0xf0304f, violet: 0x8b4dff, golden: 0xffb81f, star: 0xff8ae0 };
 export const FURS = {
   mango: { root: 0xf56a10, tip: 0xffb330, belly: 0xffe6b0, skin: 0xd8480f },
   berry: { root: 0xc2185b, tip: 0xff7ab8, belly: 0xffe0ee, skin: 0xb0164f },
@@ -75,6 +75,8 @@ export function makeHat(id) {
     const b = std(0xff3d6e, { rough: .3, rim: .6 }), k = std(0x22284a, { rough: .5 }); g.add(mesh(G.torus(.86, .08, 40, PI), b, 0, -.62, 0)); for (const s of [-1, 1]) g.add(mesh(G.cyl(.3, .3, .2), b, s * .9, -.68, 0, { r: [0, 0, PI / 2] }), mesh(G.torus(.23, .09), k, s * .8, -.68, 0, { r: [0, PI / 2, 0] }), mesh(G.sphere(.1, 14), glow(0x5ff2ff, 1.8), s * 1.0, -.68, 0, { s: [.4, 1, 1] }));
   } else if (id === 'unicorn') {
     const c = [0xff5d8f, 0xffc83d, 0x3ddc84, 0x2aa9ff, 0x9a5cff], h = group(mesh(G.cone(.2, 1.1), std(0xfff3d0, { metal: .35, rough: .2, rim: 1 }), 0, .5, 0)); for (let i = 0; i < 6; i++) h.add(mesh(G.torus(.185 - i * .028, .022, 24), std(0xffb81f, { metal: .8, rough: .2 }), 0, .1 + i * .15, 0, { r: [PI / 2 + .3, 0, 0] })); h.position.set(0, -.02, .3); h.rotation.x = .35; g.add(h); for (let i = 0; i < 9; i++) g.add(mesh(G.sphere(.2, 16), std(c[i % 5], { rough: .6 }), (i % 2 ? .1 : -.1), .02 - (i * i) * .012, .08 - i * .115, { s: [1, .9, 1] }));
+  } else if (id === 'champ') {
+    const m = std(0xffc62e, { metal: .8, rough: .18, emissive: 0xff9000, ei: .35, env: 1.5, rim: 1 }), s = mesh(G.star(.34, .1, .16, 5, .04), glow(0xfff0a0, 1.6), 0, .86, 0); g.add(mesh(G.cyl(.56, .48, .3, 36), m, 0, .12, 0), mesh(G.torus(.5, .06), std(0xff3d7a, { rough: .5 }), 0, -.02, 0, { r: [PI / 2, 0, 0] }), s); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, c = [0xff4f9a, 0x2ad8ff, 0x5dff9a, 0xffe27a][i % 4]; g.add(mesh(G.cone(.13, .46), m, sin(a) * .5, .46, cos(a) * .5), mesh(G.sphere(.085, 12), glow(c, 1.7), sin(a) * .5, .72, cos(a) * .5, { cast: false }), mesh(G.sphere(.06, 10), glow(c, 1.4), sin(a + .39) * .55, .14, cos(a + .39) * .55, { cast: false })); } g.userData.tick = t => { s.rotation.y = t * 2; };
   } else if (id === 'space') {
     const glass = shader('', `void main(){ float f=pow(1.-abs(dot(vN,vV)),2.5); float s=pow(max(dot(reflect(-vV,vN),normalize(vec3(-.5,.8,.6))),0.),60.); vec3 c=mix(vec3(.25,.75,1.),vec3(1.,.8,.95),vN.y*.5+.5)*f*1.3+s*2.5; gl_FragColor=vec4(c,f*.5+s); }`, {}, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
     const b = mesh(G.sphere(1.12, 40), glass, 0, -.62, 0, { cast: false, recv: false }); b.renderOrder = 5;
@@ -162,7 +164,7 @@ export class Dragon {
     this.tail = group(mesh(G.cone(.13, .7), skin, 0, 0, -.3, { r: [-PI / 2, 0, 0] }), mesh(G.star(.13, .05, .07, 4, .03), horn, 0, 0, -.64)); this.tail.position.set(0, -.14, -.18); b.add(this.tail);
     o.add(b); this.t = 0; this.p = V3();
   }
-  wear(id) { this.root.visible = id in PETS; if (!this.root.visible) return; this.skin.color.set(PETS[id]); this.skin.metalness = id === 'golden' ? .6 : 0; this.skin.needsUpdate = true; }
+  wear(id) { this.root.visible = id in PETS; if (!this.root.visible) return; this.skin.color.set(PETS[id]); this.skin.metalness = id === 'golden' ? .6 : 0; this.skin.emissive.set(id === 'star' ? 0xc040ff : 0); this.skin.emissiveIntensity = .55; this.skin.needsUpdate = true; }
   update(dt, target, face) {
     const t = this.t += dt; this.p.lerp(target, 1 - Math.exp(-3.2 * dt)); this.root.position.copy(this.p); this.root.position.y += sin(t * 3) * .14;
     this.w.forEach((w, i) => { w.rotation.y = (i ? 1 : -1) * (sin(t * 16) * .65 - .1); }); this.tail.rotation.y = sin(t * 4) * .4; this.b.rotation.z = sin(t * 2) * .08;

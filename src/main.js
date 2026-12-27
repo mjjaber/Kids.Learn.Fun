@@ -1,19 +1,24 @@
 import { THREE, V3, U, Particles, runTweens, tween, wait, ease, coinGeo, coinMat, lights, smooth } from './kit.js';
 import { Engine } from './engine.js';
 import { Mango, Dragon, makeHat } from './mango.js';
-import { Hub } from './hub.js';
+import { Hub, ISLES } from './hub.js';
 import { Run } from './run.js';
 import { Bay } from './bay.js';
 import { Blast } from './blast.js';
 import { Feed, Pads, Catch, Pairs } from './minis.js';
 import { Clock, Pizza, Train, Flip, Tune } from './glowgames.js';
+import { Board, Snow, Slide, Code } from './frost.js';
+import { Cannon, Pipes, Meteor, Forge } from './lava.js';
+import { Graph, Planets, Truth } from './star.js';
+import { Boss } from './boss.js';
+import { party } from './party.js';
 import { story, arrive } from './intro.js';
 import { makeUI } from './ui.js';
 import { ITEMS } from './logic.js';
 import { save, store } from './save.js';
 import { unlock, sfx, setTheme, loadVoice, pump, speak, talking } from './audio.js';
 
-const canvas = document.getElementById('c'), CLS = { math: Run, words: Bay, build: Blast, feed: Feed, pads: Pads, catch: Catch, pairs: Pairs, clock: Clock, pizza: Pizza, train: Train, flip: Flip, tune: Tune }, THEME = { hub: 'hub', glow: 'glow', clock: 'glow', pizza: 'build', train: 'build', flip: 'words', tune: 'none', math: 'math', words: 'words', build: 'math', feed: 'build', pads: 'words', catch: 'hub', pairs: 'words' };
+const canvas = document.getElementById('c'), CLS = { math: Run, words: Bay, build: Blast, feed: Feed, pads: Pads, catch: Catch, pairs: Pairs, clock: Clock, pizza: Pizza, train: Train, flip: Flip, tune: Tune, board: Board, snow: Snow, slide: Slide, code: Code, meteor: Meteor, forge: Forge, cannon: Cannon, pipes: Pipes, graph: Graph, truth: Truth, scale: Planets, boss: Boss }, THEME = { hub: 'hub', glow: 'glow', frost: 'frost', lava: 'lava', star: 'star', board: 'math', snow: 'build', slide: 'frost', code: 'glow', meteor: 'math', forge: 'lava', cannon: 'build', pipes: 'lava', graph: 'star', truth: 'math', scale: 'star', boss: 'boss', clock: 'glow', pizza: 'build', train: 'build', flip: 'words', tune: 'none', math: 'math', words: 'words', build: 'math', feed: 'build', pads: 'words', catch: 'hub', pairs: 'words' };
 const app = window.game = { keys: {}, worlds: {}, key: 'hub', newKey: null, earned: 0, streak: 0, mult: 1, save };
 const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r)));
 
@@ -22,27 +27,35 @@ async function boot() {
   try { app.engine = new Engine(canvas); } catch { document.getElementById('lt').textContent = 'This device cannot show 3D graphics. Try another browser.'; return; }
   await frame();
   const low = app.engine.low; app.mango = new Mango({ low, phone: app.engine.phone }); app.dragon = new Dragon(); app.fx = new Particles(low ? 400 : 700); app.ui = makeUI(app); app.mango.wear(save); app.dragon.wear(save.pet);
-  app.key = save.world; app.world = app.worlds[save.world] = new Hub(app, save.world); setTheme(THEME[save.world]); if (save.world === 'glow') save.seen = true; app.world.enter();
+  app.key = save.world; app.world = app.worlds[save.world] = new Hub(app, save.world); setTheme(theme(save.world)); if (save.world !== 'hub' && !save.seen.includes(save.world)) save.seen.push(save.world); app.world.enter();
   const size = () => { app.fx.scale.value = app.engine.h * app.engine.scale * .9; }; app.engine.onresize = size; size();
   await warm(app.world.scene); requestAnimationFrame(loop); app.ui.title(); app.ui.loaded(); tween(1.1, t => { app.engine.fx.iris = t; });
 }
+// The last island dances for ever once the party has begun.
+const theme = k => k === 'star' && save.party ? 'party' : THEME[k];
 const warm = async s => { try { await app.engine.renderer.compileAsync(s, app.engine.camera); } catch { /* compile on first draw instead */ } };
 
 app.begin = () => { loadVoice(); if (!save.intro) return story(app); const h = app.world; h.mode = 'play'; app.ui.hud(true); app.mango.play('wave', 1.8); app.ui.say('Welcome back!'); h.check(); };
 Object.defineProperty(app, 'home', { get: () => app.worlds[save.world] }); // the world Mango lives in now
 app.arrive = () => arrive(app);
 // Step through a door to the other world.
-app.travel = to => { const from = save.world; save.world = to; store(); app.go(to, from === 'glow' ? 'door' : 'back'); };
+app.travel = (to, back) => { const from = save.world; save.world = to; store(); return app.go(to, back ? 'door' : 'back').then(() => forget(from)); };
+app.party = () => party(app);
+// Free what a place used on the graphics card. Shared parts are sent again when needed.
+const used = []; function forget(k) {
+  const w = app.worlds[k]; if (!w || w === app.world || w === app.home) return; delete app.worlds[k]; w.scene.environment?.dispose(); w.sun?.shadow?.map?.dispose();
+  w.scene.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { for (const v of [m.map, m.uniforms?.uMap?.value]) v?.dispose?.(); m.dispose(); } o.dispose?.(); });
+}
 app.road = 0;
-app.story = async () => { if (save.world !== 'hub') { save.world = 'hub'; await app.go('hub'); } story(app); };
-app.open = k => { if (k === 'door' || k === 'treasure') return app.home.knock(); if (k === 'back') return app.home.through('back'); if (k !== 'shop') app.home.guide?.done(); if (k === 'shop') app.ui.shop(true); else if (k === 'math' && save.roads[0]) app.ui.roads(); else { if (k === 'math') app.road = 0; app.go(k); } };
+app.story = async () => { if (save.world !== 'hub') await app.travel('hub', false); story(app); };
+app.open = k => { if (k === 'door') return app.home.knock(); if (k === 'back') return app.home.through('back'); if (k !== 'shop') app.home.guide?.done(); if (k === 'shop') app.ui.shop(true); else if (k === 'math' && save.roads[0]) app.ui.roads(); else { if (k === 'math') app.road = 0; app.go(k); } };
 app.go = async (k, from, again) => {
   if (app.busy) { if (k !== app.key) app.queued = [k, from, again]; return; } app.busy = true; app.ui.hud(false); sfx('whoosh'); const f = app.engine.fx; aim();
   await tween(.4, t => { f.iris = 1 - t; }); app.hold = true; app.world.exit?.();
   // shadow pictures are big; only the world on screen keeps one
   const sh = app.world.sun?.shadow; if (sh?.map && app.world !== app.worlds[k]) { sh.map.dispose(); sh.map = null; }
-  const home = k === 'hub' || k === 'glow'; if (!app.worlds[k]) { app.ui.say('Here we go!', true); await frame(); app.worlds[k] = home ? new Hub(app, k) : new CLS[k](app); }
-  app.key = k; document.body.dataset.game = k; app.world = app.worlds[k]; app.earned = 0; f.speed = 0; streak(0); app.mango.root.rotation.set(0, 0, 0); app.mango.poseT = 0; setTheme(THEME[k]);
+  const home = ISLES.includes(k); if (!app.worlds[k]) { app.ui.say('Here we go!', true); await frame(); app.worlds[k] = home ? new Hub(app, k) : new CLS[k](app); }
+  app.key = k; document.body.dataset.game = k; app.world = app.worlds[k]; app.earned = 0; f.speed = 0; streak(0); app.mango.root.rotation.set(0, 0, 0); app.mango.poseT = 0; setTheme(theme(k)); if (!home) { used.splice(0, used.length, ...used.filter(u => u !== k), k); while (used.length > 4) forget(used.shift()); }
   if (home) { app.world.mode = 'play'; app.ui.hud(true); } else app.ui.hud(true, true);
   app.world.enter(from); app.hold = false; if (!again) await warm(app.world.scene); app.engine.grace = 1.5; await wait(.1); aim(); await tween(.5, t => { f.iris = t; }); app.busy = false; if (app.queued) { const q = app.queued; app.queued = null; app.go(...q); }
 };
@@ -72,7 +85,7 @@ canvas.addEventListener('pointerdown', e => { unlock(); if (pid !== null) return
 canvas.addEventListener('pointermove', e => { if (e.pointerId === pid) send('move', e); });
 for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, e => { if (e.pointerId === pid) { pid = null; send('up', e); } });
 addEventListener('click', unlock, true); addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
-addEventListener('keydown', e => { app.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = true; if (!e.repeat && !app.busy) app.world?.key?.(e.key); }); addEventListener('keyup', e => { app.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; }); addEventListener('blur', () => { app.keys = {}; });
+addEventListener('keydown', e => { app.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = true; if (!e.repeat && !app.busy) app.world?.onkey?.(e.key); }); addEventListener('keyup', e => { app.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; }); addEventListener('blur', () => { app.keys = {}; });
 
 let last = performance.now();
 app.step = dt => { U.time.value += dt; runTweens(dt); if (!app.hold) app.world.update(dt); if (app.mult > 1 && !app.hold && app.world !== app.home) { const p = app.mango.root.position, k = app.mango.root.scale.x; for (let i = 0; i < app.mult; i++) if (Math.random() < dt * 22) app.fx.emit(p.x + (Math.random() - .5) * 1.5 * k, p.y + Math.random() * k, p.z - .5 * k, { v: .3, vy: 2.6 * k, color: [0xff4a1a, 0xff9a1f, 0xffd84a][i % 3], size: .62 * k, life: .6, k: 1.5 }); } app.fx.update(dt); if (shakeK > .001) { shakeK *= Math.exp(-7 * dt); const c = app.engine.camera; c.position.x += (Math.random() - .5) * shakeK; c.position.y += (Math.random() - .5) * shakeK; } };

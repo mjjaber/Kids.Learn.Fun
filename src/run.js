@@ -84,7 +84,7 @@ export class Run {
   pointer(type, ray, ndc) { if (type === 'up' || this.done) return; const l = clamp(Math.floor((ndc.x * (this.app.engine.portrait ? 1 : 1.9) + 1) / 2 * 3), 0, 2); const moved = l !== this.lane; if (moved) { this.lane = l; sfx('step'); } if (type === 'down' || moved) this.go(.22); }
   // A choice during a question: a moment to change your mind, then full speed.
   go(d) { if (this.phase !== 'ask' || this.passed) return; this.chosen = true; this.dash = Math.max(d, (this.retry ? .8 : .3) - (this.t - this.asked)); }
-  key(k) { if (['ArrowUp', ' ', 'Enter', 'w'].includes(k)) this.go(0); const was = this.lane; if (k === 'ArrowLeft' || k === 'a') this.lane = Math.max(0, this.lane - 1); if (k === 'ArrowRight' || k === 'd') this.lane = Math.min(2, this.lane + 1); if (was !== this.lane) this.go(.55); }
+  onkey(k) { if (['ArrowUp', ' ', 'Enter', 'w'].includes(k)) this.go(0); const was = this.lane; if (k === 'ArrowLeft' || k === 'a') this.lane = Math.max(0, this.lane - 1); if (k === 'ArrowRight' || k === 'd') this.lane = Math.min(2, this.lane + 1); if (was !== this.lane) this.go(.55); }
   answer() {
     const { app } = this, g = this.gates[this.lane], p = V3((this.lane - 1) * LW, 1.6, -1), lv = save.mathLevel; this.passed = true; const st = save.stats.math; if (!this.retry) st[1]++;
     if (g.ok) {

@@ -151,7 +151,7 @@ export function makeTune(age, r = Math.random) { const { keys, len } = TUNES[age
 const item = (kind, id, name, price, from) => ({ kind, id, name, price, from }); // from: a prize, not for sale
 export const ITEMS = [
   item('hat', 'none', 'No hat', 0), item('hat', 'propeller', 'Whirly cap', 300), item('hat', 'flowers', 'Flower ring', 600), item('hat', 'wizard', 'Star wizard', 1000), item('hat', 'phones', 'Headphones', 1600), item('hat', 'crown', 'Royal crown', 2400), item('hat', 'space', 'Space helmet', 4000), item('hat', 'unicorn', 'Unicorn', 7000),
-  item('fur', 'mango', 'Mango', 0), item('fur', 'berry', 'Berry', 400), item('fur', 'ocean', 'Ocean', 800), item('fur', 'snow', 'Snow', 1400), item('fur', 'rainbow', 'Rainbow', 3000), item('fur', 'galaxy', 'Galaxy', 6000), item('fur', 'gold', 'Pure gold', 10000), item('fur', 'glow', 'Glow', 0, 'chest'),
+  item('fur', 'mango', 'Mango', 0), item('fur', 'berry', 'Berry', 400), item('fur', 'ocean', 'Ocean', 800), item('fur', 'snow', 'Snow', 1400), item('fur', 'rainbow', 'Rainbow', 3000), item('fur', 'galaxy', 'Galaxy', 6000), item('fur', 'gold', 'Pure gold', 10000), item('fur', 'glow', 'Glow', 0, 'chest'), item('hat', 'champ', 'Champion', 0, 'party'), item('pet', 'star', 'Star dragon', 0, 'party'),
   item('pet', 'nopet', 'No pet', 0), item('pet', 'teal', 'Teal', 1200), item('pet', 'ruby', 'Ruby', 2400), item('pet', 'violet', 'Violet', 4400), item('pet', 'golden', 'Golden', 8000),
 ];
 /** The surprise box after every win: mostly coins, now and then a jackpot or something to wear. */

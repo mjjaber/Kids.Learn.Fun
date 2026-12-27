@@ -1,5 +1,5 @@
 // The opening: a locked magic door, five keys, and games that give them. Then a pointing hand teaches walking and playing.
-// arrive() is the first look at Glow Land.
+// arrive() is the first look at each new island.
 import { THREE, V3, std, mesh, group, G, glow, textTex, tween, ease, lerp, sin, cos, abs, PI, TAU } from './kit.js';
 import { PLACES, bubbleMat } from './hub.js';
 import { makeKey } from './door.js';
@@ -54,11 +54,11 @@ export async function story(app) {
 }
 
 export async function arrive(app) {
-  const h = app.worlds.glow, m = app.mango, fx = app.fx, F = film(app, h), { run, hold, shot, cut, stand, pt } = F, g = h.goal0, b = h.places.back;
-  save.seen = true; store(); stand(b.x - .4, b.z + 3, .3); shot(V3(b.x - 3, 3, b.z - 4), V3(b.x + 2, 4, b.z + 11), V3(b.x + 1, 5, b.z + 15)); cut(); await run(.8); if (!F.off) { m.play('yay', 1.5); app.ui.say('Wow! A new world!'); } await hold(2);
-  if (!F.off) app.ui.say('Welcome to Glow Land!'); await run(4.2, t => { const a = lerp(.5, -.45, t), r = lerp(pt() ? 34 : 26, pt() ? 42 : 33, t); h.shot = { at: V3(0, 1, -5), from: V3(sin(a) * r, lerp(7, pt() ? 21 : 13, t), cos(a) * r - 4), fov: pt() ? 62 : 50 }; if (t < .05) h.snap = true; }); await hold(.3);
-  if (!F.off) { app.ui.say('Five new games are hiding here!'); } for (const [i, k] of h.order.entries()) { if (F.off) break; const p = h.places[k], y = h.ground(p.x, p.z); if (i > 2) continue; stand(p.x - 2, p.z + 2.6, .6); shot(V3(p.x, y + 2.3, p.z), V3(p.x - 1, y + 3, p.z + 8.5), V3(p.x, y + 3.4, p.z + 11.5)); cut(); sfx('pop', i * 2); m.play('yay', 1); fx.burst(V3(p.x, y + 2, p.z + .5), 26, { colors: [p.c, p.c2, 0xffffff], v: 4.5, size: .4, life: .9, kind: 2, k: 1.8 }); await run(1.15); }
-  if (!F.off) { stand(g.x - (pt() ? 1.9 : 3.9), g.z + (pt() ? 5.4 : 2.4), 2.3); shot(V3(0, 2.6, g.z), V3(.6, 3.6, g.z + 11), V3(.2, 4.4, g.z + 16)); cut(); app.ui.say('Win five keys to open the giant treasure!'); } await run(1); if (!F.off) { h.gate.shake = 1.2; sfx('locked'); } await hold(2.4); F.done(); h.check();
+  const h = app.home, m = app.mango, fx = app.fx, F = film(app, h), { run, hold, shot, cut, stand, pt } = F, g = h.goal0, b = h.places.back;
+  save.seen.push(h.key); store(); stand(b.x - .4, b.z + 3, .3); shot(V3(b.x - 3, 3, b.z - 4), V3(b.x + 2, 4, b.z + 11), V3(b.x + 1, 5, b.z + 15)); cut(); await run(.8); if (!F.off) { m.play('yay', 1.5); app.ui.say(h.W.hello[0]); } await hold(2); if (h.king && !F.off) { stand(-2.4, 3, PI); shot(V3(0, 14, -140), V3(0, 6, -9), V3(0, 7, -6), app.engine.portrait ? 38 : 24); cut(); sfx('roar'); app.shake(.2); }
+  if (!F.off) app.ui.say(h.W.hello[1]); await run(4.2, t => { const a = lerp(.5, -.45, t), r = lerp(pt() ? 34 : 26, pt() ? 42 : 33, t); h.shot = { at: V3(0, 1, -5), from: V3(sin(a) * r, lerp(7, pt() ? 21 : 13, t), cos(a) * r - 4), fov: pt() ? 62 : 50 }; if (t < .05) h.snap = true; }); await hold(.3);
+  if (!F.off) { app.ui.say('New games are hiding here!'); } for (const [i, k] of h.order.entries()) { if (F.off) break; const p = h.places[k], y = h.ground(p.x, p.z); if (i > 2) continue; stand(p.x - 2, p.z + 2.6, .6); shot(V3(p.x, y + 2.3, p.z), V3(p.x - 1, y + 3, p.z + 8.5), V3(p.x, y + 3.4, p.z + 11.5)); cut(); sfx('pop', i * 2); m.play('yay', 1); fx.burst(V3(p.x, y + 2, p.z + .5), 26, { colors: [p.c, p.c2, 0xffffff], v: 4.5, size: .4, life: .9, kind: 2, k: 1.8 }); await run(1.15); }
+  if (!F.off) { stand(g.x - (pt() ? 1.9 : 3.9), g.z + (pt() ? 5.4 : 2.4), 2.3); shot(V3(0, 2.6, g.z), V3(.6, 3.6, g.z + 11), V3(.2, 4.4, g.z + 16)); cut(); app.ui.say(h.W.knock); } await run(1); if (!F.off) { h.gate.shake = 1.2; sfx('locked'); } await hold(2.4); F.done(); h.check();
 }
 
 // Two things to learn by doing: tap the ground to walk, tap a game to play.
