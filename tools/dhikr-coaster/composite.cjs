@@ -1,0 +1,10 @@
+// node composite.cjs <ride.json> <frames dir> <out> [--still f1 f2..] [--range a b]  : titles, counter and gold bursts (picture only)
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),{spawn}=require('child_process');
+const [,,rj,fd,out,flag,...fr]=process.argv,R=JSON.parse(fs.readFileSync(rj));let onF;
+const srv=http.createServer((q,r)=>{if(q.method==='POST'){const b=[];q.on('data',d=>b.push(d));q.on('end',async()=>{await onF(Buffer.concat(b));r.end()});return}
+ const f=q.url.startsWith('/frame/')?`${fd}/f${q.url.slice(7).padStart(4,'0')}.png`:path.join(__dirname,path.normalize(q.url));fs.readFile(f,(e,d)=>{if(e){r.statusCode=404;return r.end()}r.setHeader('content-type',f.endsWith('html')?'text/html':f.endsWith('png')?'image/png':'font/ttf');r.end(d)})});
+srv.listen(0,'127.0.0.1',async()=>{const url='http://127.0.0.1:'+srv.address().port,b=await chromium.launch(),p=await b.newPage();p.on('pageerror',e=>{console.error(e.message);process.exit(1)});await p.goto(url+'/overlay.html');await p.evaluate(r=>init(r),R);
+ const raw=['-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgba','-s','1080x1920','-r',String(R.fps),'-i','-'],go=f=>p.evaluate(async([f,u])=>{await draw(f,u+'/frame/'+f);await send(u)},[f,url]);
+ if(flag==='--still')for(const f of fr){const ff=spawn('ffmpeg',[...raw,'-frames:v','1',`${out}/o${f.padStart(4,'0')}.png`],{stdio:['pipe','inherit','inherit']});onF=async d=>{ff.stdin.end(d);await new Promise(r=>ff.on('close',r))};await go(+f)}
+ else{const A=flag?+fr[0]:0,n=flag?+fr[1]:R.n,ff=spawn('ffmpeg',[...raw,'-vf','scale=out_color_matrix=bt709:out_range=tv','-c:v','libx264','-preset','medium','-crf','18','-maxrate','18M','-bufsize','36M','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',out],{stdio:['pipe','inherit','inherit']});onF=d=>new Promise(r=>ff.stdin.write(d,()=>r()));for(let f=A;f<n;f++)await go(f);ff.stdin.end();await new Promise(r=>ff.on('close',r))}
+ await b.close();srv.close()});
