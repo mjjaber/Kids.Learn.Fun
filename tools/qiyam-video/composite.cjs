@@ -1,7 +1,8 @@
 // node composite.cjs <workdir> <framesdir> <audio.wav> <out.mp4> [--still f1 f2.. | --range a b (picture only)]  : adds titles + captions and encodes
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),{spawn}=require('child_process');
 const [,,wd,fd,au,out,flag,...fr]=process.argv;let onF;const T=JSON.parse(fs.readFileSync(wd+'/timing.json')),cuts=JSON.parse(fs.readFileSync(fd+'/cuts.json'));
-const near=f=>{for(let i=f;i>=0;i--){const p=`${fd}/f${String(i).padStart(4,'0')}.png`;if(fs.existsSync(p))return p}throw Error('no frame '+f)};
+const arD=process.env.ARFRAMES; // scenes 4 and 6 with Arabic signs, mirrored by the overlay
+const near=f=>{if(arD&&((f>=cuts[3]&&f<cuts[4])||(f>=cuts[5]&&f<cuts[6]))){for(let i=f;i>=cuts[3];i--){const p=`${arD}/f${String(i).padStart(4,'0')}.png`;if(fs.existsSync(p)&&(i===f||flag==='--still'))return p}throw Error('no Arabic frame '+f)}for(let i=f;i>=0;i--){const p=`${fd}/f${String(i).padStart(4,'0')}.png`;if(fs.existsSync(p))return p}throw Error('no frame '+f)};
 const srv=http.createServer((q,r)=>{if(q.method==='POST'){const b=[];q.on('data',d=>b.push(d));q.on('end',async()=>{await onF(Buffer.concat(b));r.end()});return}
  const u=q.url;const f=u.startsWith('/frame/')?near(+u.slice(7)):path.join(__dirname,path.normalize(u));fs.readFile(f,(e,d)=>{if(e){r.statusCode=404;return r.end()}r.setHeader('content-type',f.endsWith('html')?'text/html':f.endsWith('png')?'image/png':'font/ttf');r.end(d)})});
 srv.listen(0,'127.0.0.1',async()=>{const url='http://127.0.0.1:'+srv.address().port,b=await chromium.launch(),p=await b.newPage();p.on('pageerror',e=>{console.error(e.message);process.exit(1)});await p.goto(url+'/overlay.html');await p.evaluate(([t,c])=>init(t,c),[T,cuts]);
