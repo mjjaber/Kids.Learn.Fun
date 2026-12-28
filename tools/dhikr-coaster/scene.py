@@ -280,3 +280,4 @@ def rings():
 def light():
     w=D.worlds.new('w');bpy.context.scene.world=w;w.use_nodes=True;w.cycles.sampling_method='NONE';t=NT(w);z=t.n('ShaderNodeSeparateXYZ',{0:t.n('ShaderNodeTexCoord').outputs['Generated']}).outputs[2];c=t.mix(t.rng(z,-.02,.22),lin('#cfe6fb'),lin('#69aeee'));c=t.mix(t.rng(z,.15,.8),c,lin('#1f66c4'));t.t.links.new(t.n('ShaderNodeBackground',{'Color':c,'Strength':1.0}).outputs[0],t.n('ShaderNodeOutputWorld').inputs[0])
     s=D.lights.new('sun','SUN');s.energy=4.6;s.angle=.012;s.color=(1,.93,.80);o=D.objects.new('sun',s);o.rotation_euler=(math.radians(48),0,math.radians(-35));bpy.context.scene.collection.objects.link(o)
+def build():light();land();track();plants();village();balloons();clouds();return rings()

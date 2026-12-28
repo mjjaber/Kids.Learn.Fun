@@ -8,3 +8,8 @@ A 32-second vertical ride that loops without a seam: 20 golden rings, four round
 4. `ffmpeg -i out.mp4 -i snd.wav -c:v copy -c:a aac final.mp4`
 
 `path.py`: track, timing, ring positions. `scene.py`: the world. `words.py`: Arabic lettering. Fonts: Amiri and Lalezar (OFL).
+
+## Ramadan ride (`ramadan/`)
+
+Only أستغفر الله: 18 star-shaped rings through a lantern-lit city at sunset, 15% slower, a soft swelling tone instead of a bell (33.75 s, loops).
+Same steps with `RIDE=ramadan python render.py ...`, `python ramadan/sound.py snd.wav` and `OVERLAY=ramadan/overlay.html node composite.cjs ...`.

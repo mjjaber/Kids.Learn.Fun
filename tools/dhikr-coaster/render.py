@@ -1,11 +1,12 @@
 """render.py <out dir> [--spp n] [--size w] [--frames 0,48,..] [--part i/n]   renders the ride; finished frames are skipped, so it can be resumed"""
 import sys,os,time,math,json
+if os.environ.get('RIDE'):sys.path.insert(0,os.path.abspath(os.environ['RIDE']))  # another ride's folder: its own path.py and scene.py
 import bpy,numpy as np
 from mathutils import Matrix,Vector
 bpy.ops.wm.read_factory_settings(use_empty=True)
 import scene as S,path as pa
 a=sys.argv;out=a[1];os.makedirs(out,exist_ok=True);g=lambda k,d:a[a.index(k)+1] if k in a else d
-t0=time.time();S.light();S.land();S.track();S.plants();S.village();S.balloons();S.clouds();R=S.rings();print(sorted([(len(o.data.polygons)//1000,o.name) for o in bpy.data.objects if o.type=='MESH' and not o.hide_render])[-9:]);print('built',round(time.time()-t0,1),flush=True)
+t0=time.time();R=S.build();print(sorted([(len(o.data.polygons)//1000,o.name) for o in bpy.data.objects if o.type=='MESH' and not o.hide_render])[-9:]);print('built',round(time.time()-t0,1),flush=True)
 sc=bpy.context.scene;cd=bpy.data.cameras.new('c');cam=bpy.data.objects.new('c',cd);sc.collection.objects.link(cam);sc.camera=cam;cd.sensor_fit='VERTICAL';cd.angle=math.radians(84);cd.clip_end=6000;cd.clip_start=.05
 def camM(t):
     p,U=pa.at(t,pa.P),pa.at(t,pa.U);e=Vector(p)+Vector(U)*1.55;q=Vector((0,0,0))
