@@ -8,9 +8,14 @@ def pop(a,x,d=.45):  # overshooting pop-in
     u=cl((x-a)/d);return 0 if u<=0 else 1+2.4*(u-1)**3+1.4*(u-1)**2
 mix=lambda a,b,u:a+(b-a)*u
 vmix=lambda a,b,u:tuple(mix(p,q,u) for p,q in zip(a,b))
+AR=os.environ.get('QLANG')=='ar'  # Arabic: labels are mirrored here because these two scenes are flipped to run right to left
+def arabic(s):
+    import arabic_reshaper,unicodedata
+    from fontTools.ttLib import TTFont
+    c=TTFont(HERE+'/fonts/Lalezar.ttf').getBestCmap();return ''.join(x if ord(x) in c else unicodedata.normalize('NFKC',x) for x in arabic_reshaper.reshape(s))[::-1]
 def text(s,size,m,loc,par=None,ex=.05,rot=(pi/2,0,0),bev=.004):
-    f=D.fonts.load(HERE+'/fonts/FredokaBold.ttf',check_existing=True);c=D.curves.new('t','FONT');c.body=s;c.font=f;c.size=size;c.extrude=ex;c.bevel_depth=bev;c.bevel_resolution=2;c.space_character=1.05;c.align_x='CENTER';c.align_y='CENTER';c.materials.append(m)
-    return put(D.objects.new('t',c),par,None,loc,rot)
+    f=D.fonts.load(HERE+'/fonts/'+('Lalezar.ttf' if AR else 'FredokaBold.ttf'),check_existing=True);c=D.curves.new('t','FONT');c.body=arabic(s) if AR else s;c.font=f;c.size=size;c.extrude=ex;c.bevel_depth=bev;c.bevel_resolution=2;c.space_character=1.0 if AR else 1.05;c.align_x='CENTER';c.align_y='CENTER';c.materials.append(m)
+    return put(D.objects.new('t',c),par,None,loc,rot,(-1.55,1.55,.45) if AR else None)
 def world(bottom,mid,top,amb,strength):
     """Camera sees a vertical gradient, everything else gets a flat ambient colour."""
     S=bpy.context.scene;w=S.world=D.worlds.new('w');w.use_nodes=True;n=w.node_tree.nodes;l=w.node_tree.links;n.clear()
@@ -170,7 +175,7 @@ def stage(mode):
             m=[mat('seg0','#7a6be6',.4,coat=.5),mat('seg1','#5a7cf0',.4,coat=.5),mat('seg2','#ffc13b',.35,coat=.5,emit=.0,ecol='#ffae2b')][i];segs.append(poly(P,.14,m,o,bev=.03))
         g2=mat('seg2').node_tree.nodes;pb=next(x for x in g2 if x.type=='BSDF_PRINCIPLED')
         mk=empty(par=o);sph(.215,(0,-.12,0),mat('mk','#1d2470',.4,coat=.6),mk);crescent(.13,.05,mat('moon','#fff0c2',.5,emit=1.8,ecol='#ffe7a8'),mk,(-.01,-.34,0),(0,-.5,0),bev=.015)
-        for x,s in((-1.18,'ISHA'),(1.18,'FAJR')):text(s,.27,mat('txt','#ffffff',.4,emit=.25),(x,-.1,-.24),o)
+        for x,s in((-1.18,'العشاء' if AR else 'ISHA'),(1.18,'الفجر' if AR else 'FAJR')):text(s,.27,mat('txt','#ffffff',.4,emit=.25),(x,-.1,-.24),o)
         st=star(.30,.10,goldE,o,(0,-.05,.42));
         def fr(t,T):
             base(t);o.scale=(max(.001,pop(.0,t,.5)),)*3;g=ss(.75,2.35,t);h=ss(2.65,3.0,t);a=pi-mix(.0,pi*.835,g*.8+h*.2)
@@ -191,7 +196,7 @@ def stage(mode):
             y.pose(R=(*p,(pi*(1-w),-.08*w+.06*sin(t*6)*w,0),'two' if w>.3 else 'fist'),L=(*l,(pi*(1-w2),.25*w2,0),'open' if w2>.3 else 'fist'),body=(0,0,j),squash=.05*sin(cl((t-1.1)/.35)*pi),head=(-.05*w2,.10*w*(1-w2),.12*w2),look=(.4*w2,.6*w2),mouth='open' if .7<t<1.9 or t>2.6 else 'smile',talk=.9,brow=.7,**idle(t+.3));aim((mix(.4,-.3,t/T),-8.4,2.4),(0,.2,2.12))
     else:
         tiles=[];off=mat('tile','#5a54bc',.65);on=mat('tileon','#17a08e',.6)
-        for i,d in enumerate(['MON','TUE','WED','THU','FRI','SAT','SUN']):
+        for i,d in enumerate(['السبت','الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'] if AR else ['MON','TUE','WED','THU','FRI','SAT','SUN']):
             r=0 if i<4 else 1;x=(i-1.5)*.70 if r==0 else (i-5)*.70;e=empty((x,.5,3.72-r*.80));a=empty(par=e);b=empty(par=e)
             box((.60,.14,.68),(0,0,0),off,a,bev=.07,seg=5);text(d,.155,mat('txtd','#aeb0ff',.5),(0,-.08,.19),a,.01);sph((.13,.03,.13),(0,-.065,-.09),mat('hole','#353088',.6),a,seg=24)
             box((.60,.14,.68),(0,0,0),on,b,bev=.07,seg=5);text(d,.155,mat('txt','#ffffff',.4,emit=.25),(0,-.08,.19),b,.01);cn=crescent(.17,.05,goldE,b,(0,-.12,-.10),(0,-.5,0),bev=.015);tiles.append((e,a,b,cn))

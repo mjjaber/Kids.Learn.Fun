@@ -24,6 +24,6 @@ if '--still' in a:
         s,t=x.split(':');go(int(s),[(0,float(t),f'{out}/st_{s}_{t}.png')])
 else:
     i,n=map(int,a[a.index('--part')+1].split('/'))
-    for s in range(1,8):
+    for s in (map(int,a[a.index('--shots')+1].split(',')) if '--shots' in a else range(1,8)):
         j=[(f,(f-cut[s-1])/FPS,f'{out}/f{f:04d}.png') for f in range(cut[s-1],cut[s]) if (f*n)//cut[-1]==i]
         if j:go(s,j)
