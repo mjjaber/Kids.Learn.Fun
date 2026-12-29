@@ -40,6 +40,8 @@ Touch the ground to run there. Everything else is a tap. Arrow keys work on a co
 
 Every game opens with a short how-to-play card the first time; the ? button brings it back (`src/howto.js`).
 
+Up to eight players share a device. Each has a name, a face and a save of their own (`src/save.js`, `src/players.js`); the first player keeps the save from before there were players. Saves stay in the browser.
+
 ## Where things are
 | File | What it holds |
 |---|---|

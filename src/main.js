@@ -21,7 +21,8 @@ import { story, arrive } from './intro.js';
 import { makeUI } from './ui.js';
 import { ITEMS } from './logic.js';
 import { HOW } from './howto.js';
-import { save, store } from './save.js';
+import { save, store, whoami } from './save.js';
+import { whoIsThere } from './players.js';
 import { unlock, sfx, setTheme, loadVoice, pump, speak, talking } from './audio.js';
 
 const canvas = document.getElementById('c'), CLS = { math: Run, words: Bay, build: Blast, feed: Feed, pads: Pads, catch: Catch, pairs: Pairs, clock: Clock, pizza: Pizza, train: Train, flip: Flip, tune: Tune, board: Board, snow: Snow, slide: Slide, code: Code, meteor: Meteor, forge: Forge, cannon: Cannon, pipes: Pipes, graph: Graph, truth: Truth, scale: Planets, market: Market, dive: Dive, sub: Sub, dig: Dig, stomp: Stomp, who: Who, house: House, boss: Boss }, THEME = { hub: 'hub', glow: 'glow', frost: 'frost', lava: 'lava', star: 'star', coral: 'coral', dino: 'dino', market: 'build', dive: 'coral', sub: 'words', dig: 'dino', stomp: 'math', who: 'glow', house: 'house', board: 'math', snow: 'build', slide: 'frost', code: 'glow', meteor: 'math', forge: 'lava', cannon: 'build', pipes: 'lava', graph: 'star', truth: 'math', scale: 'star', boss: 'boss', clock: 'glow', pizza: 'build', train: 'build', flip: 'words', tune: 'none', math: 'math', words: 'words', build: 'math', feed: 'build', pads: 'words', catch: 'hub', pairs: 'words' };
@@ -29,7 +30,7 @@ const app = window.game = { keys: {}, worlds: {}, key: 'hub', newKey: null, earn
 const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r)));
 
 async function boot() {
-  await document.fonts.load('40px "Lilita One"').catch(() => {});
+  await document.fonts.load('40px "Lilita One"').catch(() => {}); await whoIsThere();
   try { app.engine = new Engine(canvas); } catch { document.getElementById('lt').textContent = 'This device cannot show 3D graphics. Try another browser.'; return; }
   await frame();
   const low = app.engine.low; app.mango = new Mango({ low, phone: app.engine.phone }); app.dragon = new Dragon(); app.fx = new Particles(low ? 400 : 700); app.ui = makeUI(app); newDay(save); store(); app.dress();
@@ -43,7 +44,7 @@ const warm = async s => { try { await app.engine.renderer.compileAsync(s, app.en
 
 /** Put on everything from the save; the pet is as big as it has grown. */
 app.dress = () => { app.mango.wear(save); app.dragon.wear(save.pet); app.dragon.size(SIZES[stage(save.fed[save.pet] ?? 0)] / SIZES[0]); };
-app.begin = () => { loadVoice(); if (!save.intro) return story(app); const h = app.world; h.mode = 'play'; app.ui.hud(true); app.mango.play('wave', 1.8); app.ui.say('Welcome back!'); h.check(); app.ui.dot(); if (save.egg >= EGG_WINS) app.hatching = true; if (!save.daily.gift) wait(2.4).then(() => { if (app.world === h && h.mode === 'play' && !app.busy && !app.hatching && !app.ui.sheet() && !h.target && !h.quest.on) app.ui.today(); }); };
+app.begin = () => { loadVoice(); if (!save.intro) return story(app); const h = app.world; h.mode = 'play'; app.ui.hud(true); app.mango.play('wave', 1.8); app.ui.say(`Welcome back, ${whoami().name}!`, false, 'Welcome back!'); h.check(); app.ui.dot(); if (save.egg >= EGG_WINS) app.hatching = true; if (!save.daily.gift) wait(2.4).then(() => { if (app.world === h && h.mode === 'play' && !app.busy && !app.hatching && !app.ui.sheet() && !h.target && !h.quest.on) app.ui.today(); }); };
 Object.defineProperty(app, 'home', { get: () => app.worlds[save.world] }); // the world Mango lives in now
 app.arrive = () => arrive(app);
 // Step through a door to the other world.

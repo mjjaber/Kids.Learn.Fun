@@ -1,5 +1,6 @@
 // The thin layer of buttons on top of the 3D world.
-import { save, store, reset } from './save.js';
+import { save, store, reset, whoami } from './save.js';
+import { choose, nameMe, face, esc } from './players.js';
 import { ISLES, WORLDS } from './hub.js';
 import { AGES, AGE_ORDER, RARITY, rarity, ITEMS, ROADS, buy, openBox } from './logic.js';
 import { FURS } from './mango.js';
@@ -22,19 +23,21 @@ export function makeUI(app) {
   $('bag').innerHTML = I('<path d="M5 9h14l1 11H4z" fill="#ffc21f"/><path d="M8.500 9V7a3.500 3.500 0 017 0v2"/>');
   const on = (id, f) => $(id).addEventListener('click', e => { e.stopPropagation(); sfx('tap'); f(e); });
   on('home', () => app.world === app.home ? ui.shop(false) : app.world && app.go(save.world, app.key)); on('gear', () => ui.settings()); $('help').innerHTML = '?'; on('help', () => { if (app.busy || app.world === app.home || !$('how').hidden || !$('result').hidden) return; app.paused = true; ui.how(app.key).then(() => { app.paused = false; }); }); on('purse', () => { if (app.world === app.home && app.world.mode === 'play') app.world.goTo('shop'); });
-  on('play', () => { show('title', false); save.age === null ? ui.age() : app.begin(); }); on('gift', () => ui.box()); on('again', () => { ui.box(true); show('result', false); if (nextRoad) app.road++; app.go(app.key, null, true); }); on('done', () => { ui.box(true); show('result', false); app.go(save.world, app.key); });
+  on('play', async () => { show('title', false); await nameMe(); save.age === null ? ui.age() : app.begin(); }); on('gift', () => ui.box()); on('again', () => { ui.box(true); show('result', false); if (nextRoad) app.road++; app.go(app.key, null, true); }); on('done', () => { ui.box(true); show('result', false); app.go(save.world, app.key); });
   $('set').addEventListener('click', e => { if (e.target.id === 'set') show('set', false); });
   $('roads').addEventListener('click', e => { const b = e.target.closest('.road'); if (b && !b.disabled) { show('roads', false); sfx('tap'); app.road = +b.dataset.i; app.go('math'); } else if (e.target.id === 'roads') { show('roads', false); app.ui.cta('Comet Run', 0xff4f9a, () => app.open('math')); } });
   $('ages').innerHTML = AGE_ORDER.map((i, n) => `<button class="age" style="--c:${['#22b573', '#ff7a2f', '#12a8ff', '#8b5cff'][n]}" data-i="${i}">${AGES[i]}</button>`).join('');
   $('ages').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; save.age = +b.dataset.i; save.mathLevel = [1, 1, 1]; store(); sfx('good'); show('age', false); app.begin(); });
+  // The face of the player who is here: on the title and on the islands. A tap opens the list of players.
+  const who = () => { const p = whoami(); $('me').innerHTML = face(p.face); $('meb').innerHTML = `${face(p.face)}<span>${esc(p.name)}</span><em>Change</em>`; return p; }, switchTo = async () => { if (app.busy || app.world !== app.home) return; app.paused = true; await choose(false); app.paused = false; who(); }; on('me', switchTo); on('meb', switchTo);
   const ui = {
     // Story mode: film bars and a skip button.
     cine(on, skip) { document.body.classList.toggle('cine', on); show('skip', on); if (on) $('skip').onclick = () => { sfx('tap'); $('say').classList.add('off'); skip(); }; },
     // A hand that taps on a spot in the world.
     hand(p, cam) { show('hand', !!p); if (!p) return; const q = p.clone().project(cam), cl = (v, m) => Math.max(m, Math.min(1 - m, v)); $('hand').style.transform = `translate(${cl(q.x * .5 + .5, .08) * innerWidth}px,${cl(.5 - q.y * .5, .1) * innerHeight}px)`; },
-    title() { show('title'); }, loaded() { $('load').style.opacity = 0; setTimeout(() => show('load', false), 500); }, fail(t) { $('lt').textContent = t; },
+    title() { who(); show('title'); }, loaded() { $('load').style.opacity = 0; setTimeout(() => show('load', false), 500); }, fail(t) { $('lt').textContent = t; },
     age() { show('age'); speak('How old are you?'); },
-    hud(on, game) { document.body.classList.toggle('ingame', !!game); show('purse', on); show('home', on && !!game); show('help', on && !!game && !!HOW[app.key]); show('gear', on && !game); show('bag', on && !game && save.intro); ui.keys(on && !game); if (!on || !game) { show('dots', false); show('q', false); } if (!on) ui.cta(null); ui.coins(); },
+    hud(on, game) { document.body.classList.toggle('ingame', !!game); show('purse', on); show('home', on && !!game); show('help', on && !!game && !!HOW[app.key]); show('gear', on && !game); show('me', on && !game && save.intro); who(); show('bag', on && !game && save.intro); ui.keys(on && !game); if (!on || !game) { show('dots', false); show('q', false); } if (!on) ui.cta(null); ui.coins(); },
     // The how-to-play card of a game. Resolves when the player taps Play.
     how(k) { return new Promise(done => { const h = HOW[k]; if (!h) return done(); $('howb').innerHTML = `<h2>${h.name}</h2><ol>${h.steps.map(s => `<li>${s}</li>`).join('')}</ol>${h.tip ? `<p class="tip">${h.tip}</p>` : ''}<button class="big" id="howgo" style="--c:#18b56b">Play</button>`; show('how'); $('howb').scrollTop = 0; $('howgo').onclick = e => { e.stopPropagation(); sfx('tap'); show('how', false); done(); }; $('howgo').focus({ preventScroll: true }); }); },
     // How many keys so far. Hidden once the door is open.
@@ -71,11 +74,11 @@ export function makeUI(app) {
     },
     settings() {
       const opt = (k, v, l, on) => `<button data-${k}="${v}" class="${on ? 'on' : ''}">${l}</button>`;
-      $('setb').innerHTML = `<div class="line">Age<div>${AGE_ORDER.map(i => opt('age', i, AGES[i], save.age === i)).join('')}</div></div><div class="line">Sound<div>${opt('snd', 1, 'On', save.sound)}${opt('snd', 0, 'Off', !save.sound)}</div></div><div class="line">Progress<div><button data-prog="1">Show</button></div></div><div class="line">Island<div>${ISLES.map((k, i) => `<button data-travel="${k}" aria-label="${WORLDS[k].name}" class="isle ${save.world === k ? 'on' : ''}">${i + 1}</button>`).join('')}</div></div><div class="line">Story<div><button data-story="1">Watch again</button></div></div><div class="line">Start over<div><button data-reset="1">Reset</button></div></div><br><button class="big" data-close="1" style="margin:auto">Back to game</button>`; show('set');
+      $('setb').innerHTML = `<div class="line">Age<div>${AGE_ORDER.map(i => opt('age', i, AGES[i], save.age === i)).join('')}</div></div><div class="line">Sound<div>${opt('snd', 1, 'On', save.sound)}${opt('snd', 0, 'Off', !save.sound)}</div></div><div class="line">Player<div><button data-who="1">${esc(who().name)}</button></div></div><div class="line">Progress<div><button data-prog="1">Show</button></div></div><div class="line">Island<div>${ISLES.map((k, i) => `<button data-travel="${k}" aria-label="${WORLDS[k].name}" class="isle ${save.world === k ? 'on' : ''}">${i + 1}</button>`).join('')}</div></div><div class="line">Story<div><button data-story="1">Watch again</button></div></div><div class="line">Start over<div><button data-reset="1">Reset</button></div></div><br><button class="big" data-close="1" style="margin:auto">Back to game</button>`; show('set');
     },
   };
   extras(app, ui, { COIN, show, on });
-  $('setb').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.close) return show('set', false); if (d.travel) { if (app.busy || app.world.mode !== 'play' || d.travel === save.world) return; show('set', false); app.home.guide?.done(); return app.travel(d.travel, false); } if (d.prog) { show('set', false); sfx('tap'); return ui.progress2(); } if (d.story) { show('set', false); return app.story(); } if (d.age) { save.age = +d.age; save.roads = [0, 0, 0]; save.mathLevel = [1, 1, 1]; } if (d.snd) setSound(d.snd === '1'); if (d.reset) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to erase'; return; } reset(); location.reload(); return; } store(); sfx('tap'); ui.settings(); });
+  $('setb').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.close) return show('set', false); if (d.travel) { if (app.busy || app.world.mode !== 'play' || d.travel === save.world) return; show('set', false); app.home.guide?.done(); return app.travel(d.travel, false); } if (d.who) { show('set', false); sfx('tap'); return switchTo(); } if (d.prog) { show('set', false); sfx('tap'); return ui.progress2(); } if (d.story) { show('set', false); return app.story(); } if (d.age) { save.age = +d.age; save.roads = [0, 0, 0]; save.mathLevel = [1, 1, 1]; } if (d.snd) setSound(d.snd === '1'); if (d.reset) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = `Erase ${who().name}’s game?`; return; } reset(); location.reload(); return; } store(); sfx('tap'); ui.settings(); });
   $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.k; app.dress(); sfx('tap'); ui.drawShop(); } });
   $('items').addEventListener('click', e => {
     const b = e.target.closest('.item'); if (!b) return; const id = b.dataset.id, r = buy(save, id), it = ITEMS.find(i => i.id === id), left = $('items').scrollLeft;

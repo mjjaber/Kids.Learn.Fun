@@ -145,3 +145,18 @@ test('every game has a how-to-play card', async () => {
   const { HOW } = await import('../src/howto.js'), { readFileSync } = await import('node:fs'), games = readFileSync(new URL('../src/save.js', import.meta.url), 'utf8').match(/GAMES = \[([^\]]+)\]/)[1].match(/\w+/g);
   assert.ok(games.length >= 29); for (const g of games) assert.ok(HOW[g]?.steps.length >= 2, g);
 });
+test('players: the old save stays, every player has their own, erasing one leaves the others', async () => {
+  const mem = new Map(); globalThis.localStorage = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k) };
+  const OLD = 'mango-sky-egg-v1', at = k => JSON.parse(mem.get(k)); mem.set(OLD, JSON.stringify({ v: 2, age: 3, intro: true, coins: 777, keys: ['math'], owned: ['crown'] }));
+  let n = 0; const open = () => import(`../src/save.js?p=${n++}`); let S = await open();
+  assert.equal(S.save.coins, 777); assert.deepEqual(S.players(), { on: '0', list: [{ id: '0', named: false, name: 'Player 1', face: 0 }] }); assert.deepEqual(S.peek('0'), { coins: 777, keys: 1, intro: true });
+  S.editPlayer('0', { name: '  Big   Bear ', face: 2 }); S.store(); const old = mem.get(OLD), ref = S.save;
+  const id = S.addPlayer('A very long name indeed', 4); assert.equal(S.save, ref); assert.equal(S.save.coins, 0); assert.equal(S.save.intro, false); assert.equal(S.save.age, null); assert.deepEqual(S.save.keys, []); assert.ok(!S.save.owned.includes('crown'));
+  S.save.coins = 5; S.store(); assert.equal(mem.get(OLD), old); assert.ok(S.players().list[1].name.length <= S.NAME_MAX);
+  S = await open(); assert.equal(S.save.coins, 5); S.usePlayer('0'); assert.equal(S.save.coins, 777); assert.equal(S.peek(id).coins, 5); assert.equal(S.players().list[0].name, 'Big Bear');
+  // a second tab with another player open does not write into this one
+  const T = await open(); T.usePlayer(id); S.save.coins = 778; S.store(); assert.equal(at(OLD).coins, 778); assert.equal(at(`${OLD}-${id}`).coins, 5);
+  T.dropPlayer(id); T.store(); assert.ok(!mem.has(`${OLD}-${id}`)); assert.equal(at(OLD).coins, 778); assert.deepEqual(T.players().list.map(p => p.id), ['0']); assert.equal(T.players().on, '0');
+  T.dropPlayer('0'); S = await open(); assert.equal(S.players().list.length, 1); assert.equal(S.save.coins, 0);
+  mem.set('mango-players-v1', '{broken'); S = await open(); assert.equal(S.players().on, '0'); delete globalThis.localStorage;
+});
